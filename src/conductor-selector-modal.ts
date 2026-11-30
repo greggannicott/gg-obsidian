@@ -959,7 +959,7 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 			}));
 		if (this.multiSelect) {
 			instructions.push(
-				{ command: "⌘/ctrl space", purpose: "toggle" },
+				{ command: "ctrl+space", purpose: "toggle" },
 				{ command: "↵", purpose: "confirm selection" },
 			);
 		}

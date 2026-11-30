@@ -68,6 +68,10 @@ import { showAddViewing } from "./commands/add-viewing";
 import { showAddToBacklog } from "./commands/add-to-backlog";
 import { showRateCurrentNote } from "./commands/rate-current-note";
 import { showSetDescriptionForCurrentNote } from "./commands/set-description";
+import {
+	setTaskInputs,
+	setTaskOutputs,
+} from "./commands/set-task-notes";
 import { answerQuestion } from "./commands/answer-question";
 import {
 	setForFocusingToTrue,
@@ -513,6 +517,20 @@ export default class ConductorObsidian extends Plugin {
 			name: "Set Description for Current Note",
 			callback: () => void showSetDescriptionForCurrentNote(this.app),
 		});
+
+		this.addCheckedCommand(
+			"set-task-inputs",
+			"Set Task Inputs",
+			() => isActiveFileTask(this.app),
+			() => void setTaskInputs(this.app),
+		);
+
+		this.addCheckedCommand(
+			"set-task-outputs",
+			"Set Task Outputs",
+			() => isActiveFileTask(this.app),
+			() => void setTaskOutputs(this.app),
+		);
 
 		this.addCheckedCommand(
 			"set-for-focusing-to-true",

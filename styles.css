@@ -645,6 +645,7 @@ If your plugin does not need CSS, delete this file.
 	border-bottom: 1px solid var(--background-modifier-border);
 	border-radius: 0;
 	background-color: var(--background-secondary);
+	font-family: var(--font-interface);
 	/* Obsidian underlines links on hover by default. */
 	--link-decoration-hover: none;
 }
@@ -658,17 +659,42 @@ If your plugin does not need CSS, delete this file.
 
 .gg-note-context-panel-header {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 2px 8px;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--size-4-2);
 	color: var(--text-normal);
 	font-size: var(--font-ui-small);
 	font-weight: var(--font-semibold);
 }
 
-.gg-note-context-panel-header-parent.is-empty,
-.gg-note-context-panel-header-separator {
+.gg-note-context-panel-breadcrumb {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 2px 8px;
+	min-width: 0;
+}
+
+.gg-note-context-panel-breadcrumb-parent.is-empty,
+.gg-note-context-panel-breadcrumb-separator {
 	color: var(--text-faint);
+}
+
+.gg-note-context-panel-header-actions {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: var(--size-4-3);
+}
+
+.gg-note-context-panel-header-actions .gg-note-context-panel-field {
+	font-size: var(--font-ui-medium);
+	line-height: 1;
+}
+
+.gg-note-context-panel-choice--icon {
+	font-size: var(--font-ui-medium);
+	line-height: 1;
 }
 
 .gg-note-context-panel-field {

@@ -18,8 +18,8 @@ export function breadcrumbField({
 }: BreadcrumbFieldOptions): NoteContextPanelField {
 	return {
 		render(container, context) {
-			const headerEl = container.createDiv({
-				cls: "gg-note-context-panel-header",
+			const breadcrumbEl = container.createDiv({
+				cls: "gg-note-context-panel-breadcrumb",
 			});
 
 			const parent = getFirstLinkedNote(
@@ -29,24 +29,24 @@ export function breadcrumbField({
 			);
 			if (parent) {
 				createNoteLinkEl(
-					headerEl,
+					breadcrumbEl,
 					context,
 					parent,
-					"gg-note-context-panel-header-parent internal-link",
+					"gg-note-context-panel-breadcrumb-parent internal-link",
 				);
 			} else {
-				headerEl.createSpan({
-					cls: "gg-note-context-panel-header-parent is-empty",
+				breadcrumbEl.createSpan({
+					cls: "gg-note-context-panel-breadcrumb-parent is-empty",
 					text: "N/A",
 				});
 			}
 
-			headerEl.createSpan({
-				cls: "gg-note-context-panel-header-separator",
+			breadcrumbEl.createSpan({
+				cls: "gg-note-context-panel-breadcrumb-separator",
 				text: separator,
 			});
-			headerEl.createSpan({
-				cls: "gg-note-context-panel-header-title",
+			breadcrumbEl.createSpan({
+				cls: "gg-note-context-panel-breadcrumb-title",
 				text: getNoteTitle(context.app, context.file),
 			});
 		},

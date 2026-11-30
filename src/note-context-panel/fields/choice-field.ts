@@ -1,3 +1,5 @@
+import { setTooltip } from "obsidian";
+
 import { ConductorSelectorModal } from "../../conductor-selector-modal";
 import type {
 	NoteContextPanelContext,
@@ -7,6 +9,8 @@ import type {
 export interface ChoiceFieldOption<T extends string = string> {
 	value: T;
 	label: string;
+	/** Short glyph shown instead of the label when `iconOnly` is set. */
+	icon?: string;
 }
 
 interface ChoiceFieldOptions<T extends string> {
@@ -15,6 +19,8 @@ interface ChoiceFieldOptions<T extends string> {
 	property: string;
 	options: ChoiceFieldOption<T>[];
 	placeholder?: string;
+	/** Show only the option's icon, with the label and value as a tooltip. */
+	iconOnly?: boolean;
 	onSelect: (
 		value: T,
 		context: NoteContextPanelContext,
@@ -30,17 +36,20 @@ export function choiceField<T extends string>({
 	property,
 	options,
 	placeholder,
+	iconOnly,
 	onSelect,
 }: ChoiceFieldOptions<T>): NoteContextPanelField {
 	return {
-		render(container, context: NoteContextPanelContext) {
+		render(container, context) {
 			const fieldEl = container.createDiv({
 				cls: "gg-note-context-panel-field",
 			});
-			fieldEl.createSpan({
-				cls: "gg-note-context-panel-field-label",
-				text: label,
-			});
+			if (!iconOnly) {
+				fieldEl.createSpan({
+					cls: "gg-note-context-panel-field-label",
+					text: label,
+				});
+			}
 
 			const frontmatter =
 				context.app.metadataCache.getFileCache(context.file)
@@ -52,13 +61,22 @@ export function choiceField<T extends string>({
 				(option) => option.value === currentValue,
 			);
 
+			const fallbackText = hasValue ? String(currentValue) : "N/A";
 			const buttonEl = fieldEl.createEl("button", {
 				cls: "gg-note-context-panel-field-value gg-note-context-panel-choice",
-				text:
-					current?.label ??
-					(hasValue ? String(currentValue) : "N/A"),
+				text: iconOnly
+					? (current?.icon ?? fallbackText)
+					: (current?.label ?? fallbackText),
 			});
 			buttonEl.toggleClass("is-empty", !hasValue);
+
+			if (iconOnly) {
+				buttonEl.addClass("gg-note-context-panel-choice--icon");
+				setTooltip(
+					buttonEl,
+					`${label}: ${current?.label ?? fallbackText}`,
+				);
+			}
 
 			buttonEl.addEventListener("click", () => {
 				void (async () => {

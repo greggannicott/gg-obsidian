@@ -21,6 +21,9 @@ export interface NoteContextPanelDefinition {
 	/** Pinned top row, e.g. a breadcrumb. Rendered above `fields`. */
 	header?: NoteContextPanelField;
 
+	/** Compact controls shown at the right of the header row. */
+	headerActions?: NoteContextPanelField[];
+
 	/** Fields shown in the panel, in order. */
 	fields?: NoteContextPanelField[];
 

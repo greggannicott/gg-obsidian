@@ -652,7 +652,8 @@ If your plugin does not need CSS, delete this file.
 .gg-note-context-panel-fields {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var(--size-4-1) var(--size-4-6);
+	align-items: baseline;
+	gap: 2px 8px;
 }
 
 .gg-note-context-panel-field {
@@ -665,6 +666,10 @@ If your plugin does not need CSS, delete this file.
 .gg-note-context-panel-field-label {
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
+}
+
+.gg-note-context-panel-field-separator {
+	color: var(--text-faint);
 }
 
 .gg-note-context-panel-field-value {

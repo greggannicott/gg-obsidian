@@ -24,9 +24,15 @@ export function createNoteContextPanel(
 		const fieldsEl = panelEl.createDiv({
 			cls: "gg-note-context-panel-fields",
 		});
-		for (const field of definition.fields) {
+		definition.fields.forEach((field, index) => {
+			if (index > 0) {
+				fieldsEl.createSpan({
+					cls: "gg-note-context-panel-field-separator",
+					text: "·",
+				});
+			}
 			field.render(fieldsEl, context);
-		}
+		});
 	}
 	definition.render?.(panelEl, context);
 	return panelEl;

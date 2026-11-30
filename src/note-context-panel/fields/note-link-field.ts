@@ -1,35 +1,10 @@
-import { App, parseFrontMatterStringArray, TFile } from "obsidian";
-
-import { showFileContextMenu } from "../../base-views/file-context-menu";
-import { getLinkTarget, getNoteTitle } from "../../utilities";
-import type {
-	NoteContextPanelContext,
-	NoteContextPanelField,
-} from "../types";
+import type { NoteContextPanelField } from "../types";
+import { createNoteLinkEl, getFirstLinkedNote } from "./note-link";
 
 interface NoteLinkFieldOptions {
 	label: string;
 	/** Frontmatter property holding a link (e.g. "parents" or "epic"). */
 	property: string;
-}
-
-function getFirstLinkedNote(
-	app: App,
-	file: TFile,
-	property: string,
-): TFile | null {
-	const frontmatter = app.metadataCache.getFileCache(file)?.frontmatter;
-	const links = parseFrontMatterStringArray(frontmatter, property) ?? [];
-
-	for (const link of links) {
-		const name = getLinkTarget(link);
-		if (!name) continue;
-
-		const target = app.metadataCache.getFirstLinkpathDest(name, file.path);
-		if (target) return target;
-	}
-
-	return null;
 }
 
 /**
@@ -41,7 +16,7 @@ export function noteLinkField({
 	property,
 }: NoteLinkFieldOptions): NoteContextPanelField {
 	return {
-		render(container, context: NoteContextPanelContext) {
+		render(container, context) {
 			const fieldEl = container.createDiv({
 				cls: "gg-note-context-panel-field",
 			});
@@ -63,24 +38,12 @@ export function noteLinkField({
 				return;
 			}
 
-			const linkEl = fieldEl.createEl("a", {
-				cls: "gg-note-context-panel-field-value internal-link",
-				text: getNoteTitle(context.app, target),
-				href: target.path,
-			});
-			linkEl.addEventListener("click", (evt) => {
-				evt.preventDefault();
-				void context.app.workspace.openLinkText(
-					target.path,
-					context.file.path,
-					evt.ctrlKey || evt.metaKey,
-				);
-			});
-			linkEl.addEventListener("contextmenu", (evt) => {
-				evt.preventDefault();
-				evt.stopPropagation();
-				showFileContextMenu(context.app, target, evt);
-			});
+			createNoteLinkEl(
+				fieldEl,
+				context,
+				target,
+				"gg-note-context-panel-field-value internal-link",
+			);
 		},
 	};
 }

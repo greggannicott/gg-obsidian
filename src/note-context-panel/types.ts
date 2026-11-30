@@ -18,6 +18,9 @@ export interface NoteContextPanelDefinition {
 	/** Frontmatter category names this panel should appear for (e.g. "Task"). */
 	categories: string[];
 
+	/** Pinned top row, e.g. a breadcrumb. Rendered above `fields`. */
+	header?: NoteContextPanelField;
+
 	/** Fields shown in the panel, in order. */
 	fields?: NoteContextPanelField[];
 

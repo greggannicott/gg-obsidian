@@ -2,6 +2,7 @@ import { setTaskPriority } from "../commands/set-priority";
 import { setTaskStatus } from "../commands/set-status";
 import { TASK_PRIORITIES, TASK_STATUSES } from "../tasks";
 import { getPriorityDisplay, getStatusDisplay } from "../utilities";
+import { breadcrumbField } from "./fields/breadcrumb-field";
 import { choiceField } from "./fields/choice-field";
 import { noteLinkField } from "./fields/note-link-field";
 import type { NoteContextPanelDefinition } from "./types";
@@ -9,8 +10,9 @@ import type { NoteContextPanelDefinition } from "./types";
 export const taskNoteContextPanel: NoteContextPanelDefinition = {
 	categories: ["Task"],
 
+	header: breadcrumbField({ parentProperty: "parents" }),
+
 	fields: [
-		noteLinkField({ label: "Parent", property: "parents" }),
 		noteLinkField({ label: "Epic", property: "epic" }),
 		choiceField({
 			label: "Status",

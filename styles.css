@@ -627,6 +627,27 @@ If your plugin does not need CSS, delete this file.
 .conductor-triage-group > .conductor-triage-item:last-child {
 	border-bottom: 1px solid transparent;
 }
+
+.conductor-triage-empty {
+	color: var(--text-muted);
 	font-style: italic;
 	padding: var(--size-4-2);
+}
+
+/* Note Context Panel: note-type-specific UI between properties and body. */
+.gg-note-context-panel {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	margin: 0 0 var(--size-4-4);
+	padding: var(--size-4-2) var(--size-4-3);
+	border-top: 1px solid var(--background-modifier-border);
+	border-bottom: 1px solid var(--background-modifier-border);
+	border-radius: 0;
+	background-color: var(--background-secondary);
+}
+
+.gg-note-context-panel-body {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
 }

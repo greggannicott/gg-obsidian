@@ -14,7 +14,7 @@ interface BreadcrumbControlOptions {
  */
 export function breadcrumbControl({
 	parentProperty,
-	separator = "❯",
+	separator = "",
 }: BreadcrumbControlOptions): NoteContextPanelControl {
 	return {
 		render(container, context) {

@@ -637,7 +637,7 @@ If your plugin does not need CSS, delete this file.
 /* Note Context Panel: note-type-specific UI between properties and body. */
 .gg-note-context-panel {
 	display: flex;
-	align-items: center;
+	flex-direction: column;
 	gap: var(--size-4-2);
 	margin: 0 0 var(--size-4-4);
 	padding: var(--size-4-2) var(--size-4-3);
@@ -647,7 +647,57 @@ If your plugin does not need CSS, delete this file.
 	background-color: var(--background-secondary);
 }
 
-.gg-note-context-panel-body {
-	color: var(--text-muted);
+.gg-note-context-panel-fields {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-1) var(--size-4-6);
+}
+
+.gg-note-context-panel-field {
+	display: flex;
+	align-items: baseline;
+	gap: var(--size-4-2);
 	font-size: var(--font-ui-small);
+}
+
+.gg-note-context-panel-field-label {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.gg-note-context-panel-field-value {
+	color: var(--text-normal);
+}
+
+.gg-note-context-panel-field-value.is-empty {
+	color: var(--text-faint);
+}
+
+a.gg-note-context-panel-field-value {
+	color: var(--link-color);
+}
+
+a.gg-note-context-panel-field-value:hover {
+	text-decoration: underline;
+}
+
+button.gg-note-context-panel-field-value {
+	height: auto;
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--link-color);
+	font: inherit;
+	cursor: pointer;
+	text-align: left;
+}
+
+button.gg-note-context-panel-field-value:hover {
+	background: none;
+	text-decoration: underline;
+}
+
+button.gg-note-context-panel-field-value.is-empty {
+	color: var(--text-faint);
 }

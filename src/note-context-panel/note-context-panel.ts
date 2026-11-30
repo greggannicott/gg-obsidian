@@ -20,6 +20,14 @@ export function createNoteContextPanel(
 	panelEl.dataset.path = file.path;
 
 	const context: NoteContextPanelContext = { app, file };
-	definition.render(panelEl, context);
+	if (definition.fields?.length) {
+		const fieldsEl = panelEl.createDiv({
+			cls: "gg-note-context-panel-fields",
+		});
+		for (const field of definition.fields) {
+			field.render(fieldsEl, context);
+		}
+	}
+	definition.render?.(panelEl, context);
 	return panelEl;
 }

@@ -640,7 +640,7 @@ If your plugin does not need CSS, delete this file.
 	flex-direction: column;
 	gap: var(--size-4-2);
 	margin: 0 0 var(--size-4-4);
-	padding: var(--size-4-2) var(--size-4-3);
+	padding: 0 var(--size-4-3) var(--size-4-2);
 	border-top: 1px solid var(--background-modifier-border);
 	border-bottom: 1px solid var(--background-modifier-border);
 	border-radius: 0;
@@ -663,7 +663,7 @@ If your plugin does not need CSS, delete this file.
 	justify-content: space-between;
 	gap: var(--size-4-2);
 	/* Reach the panel's top and side edges so the strip fills the row. */
-	margin: calc(var(--size-4-2) * -1) calc(var(--size-4-3) * -1) 0;
+	margin: 0 calc(var(--size-4-3) * -1);
 	padding: var(--size-4-2) var(--size-4-3);
 	background-color: var(--background-secondary-alt);
 	color: var(--text-normal);
@@ -679,11 +679,13 @@ If your plugin does not need CSS, delete this file.
 	min-width: 0;
 }
 
-/* Project name sits in a dark pill against the paler strip. */
-.gg-note-context-panel .gg-note-context-panel-breadcrumb-parent:not(.is-empty) {
-	padding: 1px var(--size-4-2);
-	border-radius: var(--radius-s);
-	background-color: var(--background-primary);
+/* Project name and chevron share the same colour, on the header strip. */
+.gg-note-context-panel .gg-note-context-panel-breadcrumb-parent,
+.gg-note-context-panel .gg-note-context-panel-breadcrumb-separator {
+	color: var(--text-muted);
+}
+
+.gg-note-context-panel .gg-note-context-panel-breadcrumb-parent:hover {
 	color: var(--text-normal);
 }
 
@@ -696,7 +698,6 @@ If your plugin does not need CSS, delete this file.
 	display: flex;
 	align-self: stretch;
 	align-items: center;
-	color: var(--text-muted);
 	font-size: 22px;
 	font-weight: var(--font-normal);
 	line-height: 1;

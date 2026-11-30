@@ -69,6 +69,7 @@ export function choiceField<T extends string>({
 							placeholder:
 								placeholder ?? `Set ${label.toLowerCase()}...`,
 							getText: (option) => option.label,
+							initialSelectedItem: current,
 						},
 					);
 					if (!choice) return;

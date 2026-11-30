@@ -645,6 +645,8 @@ If your plugin does not need CSS, delete this file.
 	border-bottom: 1px solid var(--background-modifier-border);
 	border-radius: 0;
 	background-color: var(--background-secondary);
+	/* Obsidian underlines links on hover by default. */
+	--link-decoration-hover: none;
 }
 
 .gg-note-context-panel-fields {
@@ -677,10 +679,6 @@ a.gg-note-context-panel-field-value {
 	color: var(--link-color);
 }
 
-a.gg-note-context-panel-field-value:hover {
-	text-decoration: underline;
-}
-
 button.gg-note-context-panel-field-value {
 	height: auto;
 	padding: 0;
@@ -695,7 +693,6 @@ button.gg-note-context-panel-field-value {
 
 button.gg-note-context-panel-field-value:hover {
 	background: none;
-	text-decoration: underline;
 }
 
 button.gg-note-context-panel-field-value.is-empty {

@@ -647,7 +647,14 @@ If your plugin does not need CSS, delete this file.
 	background-color: var(--background-secondary);
 	font-family: var(--font-interface);
 	/* Obsidian underlines links on hover by default. */
+	--link-decoration: none;
 	--link-decoration-hover: none;
+}
+
+/* Links inside the panel never show an underline. */
+.gg-note-context-panel a,
+.gg-note-context-panel a:hover {
+	text-decoration: none;
 }
 
 .gg-note-context-panel-controls {
@@ -693,15 +700,16 @@ If your plugin does not need CSS, delete this file.
 	color: var(--text-faint);
 }
 
-/* Tall chevron separating the project from the task name. */
+/* Solid, right-pointing triangle separating the project from the task name. */
 .gg-note-context-panel-breadcrumb-separator {
-	display: flex;
-	align-self: stretch;
-	align-items: center;
-	font-size: 22px;
-	font-weight: var(--font-normal);
-	line-height: 1;
-	transform: scaleY(1.35);
+	align-self: center;
+	width: 0;
+	height: 0;
+	border-top: 5px solid transparent;
+	border-bottom: 5px solid transparent;
+	border-left: 7px solid var(--text-muted);
+	font-size: 0;
+	line-height: 0;
 }
 
 .gg-note-context-panel-header-actions {

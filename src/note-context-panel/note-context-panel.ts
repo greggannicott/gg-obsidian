@@ -34,18 +34,18 @@ export function createNoteContextPanel(
 			}
 		}
 	}
-	if (definition.fields?.length) {
-		const fieldsEl = panelEl.createDiv({
-			cls: "gg-note-context-panel-fields",
+	if (definition.controls?.length) {
+		const controlsEl = panelEl.createDiv({
+			cls: "gg-note-context-panel-controls",
 		});
-		definition.fields.forEach((field, index) => {
+		definition.controls.forEach((control, index) => {
 			if (index > 0) {
-				fieldsEl.createSpan({
-					cls: "gg-note-context-panel-field-separator",
+				controlsEl.createSpan({
+					cls: "gg-note-context-panel-control-separator",
 					text: "·",
 				});
 			}
-			field.render(fieldsEl, context);
+			control.render(controlsEl, context);
 		});
 	}
 	definition.render?.(panelEl, context);

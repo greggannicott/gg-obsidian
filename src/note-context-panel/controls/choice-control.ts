@@ -3,50 +3,40 @@ import { setTooltip } from "obsidian";
 import { ConductorSelectorModal } from "../../conductor-selector-modal";
 import type {
 	NoteContextPanelContext,
-	NoteContextPanelField,
+	NoteContextPanelControl,
 } from "../types";
 
-export interface ChoiceFieldOption<T extends string = string> {
+export interface ChoiceControlOption<T extends string = string> {
 	value: T;
 	label: string;
-	/** Short glyph shown instead of the label when `iconOnly` is set. */
+	/** Short glyph shown instead of the label by an icon choice control. */
 	icon?: string;
 }
 
-interface ChoiceFieldOptions<T extends string> {
+export interface ChoiceControlOptions<T extends string> {
 	label: string;
 	/** Frontmatter property holding the current value. */
 	property: string;
-	options: ChoiceFieldOption<T>[];
+	options: ChoiceControlOption<T>[];
 	placeholder?: string;
-	/** Show only the option's icon, with the label and value as a tooltip. */
-	iconOnly?: boolean;
 	onSelect: (
 		value: T,
 		context: NoteContextPanelContext,
 	) => void | Promise<void>;
 }
 
-/**
- * A field that displays the current value of a frontmatter property and opens
- * a picker when clicked. Shared by Status and Priority.
- */
-export function choiceField<T extends string>({
-	label,
-	property,
-	options,
-	placeholder,
-	iconOnly,
-	onSelect,
-}: ChoiceFieldOptions<T>): NoteContextPanelField {
+function createChoiceControl<T extends string>(
+	{ label, property, options, placeholder, onSelect }: ChoiceControlOptions<T>,
+	iconOnly: boolean,
+): NoteContextPanelControl {
 	return {
 		render(container, context) {
-			const fieldEl = container.createDiv({
-				cls: "gg-note-context-panel-field",
+			const controlEl = container.createDiv({
+				cls: "gg-note-context-panel-control",
 			});
 			if (!iconOnly) {
-				fieldEl.createSpan({
-					cls: "gg-note-context-panel-field-label",
+				controlEl.createSpan({
+					cls: "gg-note-context-panel-control-label",
 					text: label,
 				});
 			}
@@ -62,8 +52,8 @@ export function choiceField<T extends string>({
 			);
 
 			const fallbackText = hasValue ? String(currentValue) : "N/A";
-			const buttonEl = fieldEl.createEl("button", {
-				cls: "gg-note-context-panel-field-value gg-note-context-panel-choice",
+			const buttonEl = controlEl.createEl("button", {
+				cls: "gg-note-context-panel-control-value gg-note-context-panel-choice",
 				text: iconOnly
 					? (current?.icon ?? fallbackText)
 					: (current?.label ?? fallbackText),
@@ -96,4 +86,18 @@ export function choiceField<T extends string>({
 			});
 		},
 	};
+}
+
+/** A label/value control that opens a picker when clicked. */
+export function choiceControl<T extends string>(
+	options: ChoiceControlOptions<T>,
+): NoteContextPanelControl {
+	return createChoiceControl(options, false);
+}
+
+/** An icon control with a tooltip that opens a picker when clicked. */
+export function iconChoiceControl<T extends string>(
+	options: ChoiceControlOptions<T>,
+): NoteContextPanelControl {
+	return createChoiceControl(options, true);
 }

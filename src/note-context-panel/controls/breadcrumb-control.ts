@@ -1,8 +1,8 @@
 import { getNoteTitle } from "../../utilities";
-import type { NoteContextPanelField } from "../types";
+import type { NoteContextPanelControl } from "../types";
 import { createNoteLinkEl, getFirstLinkedNote } from "./note-link";
 
-interface BreadcrumbFieldOptions {
+interface BreadcrumbControlOptions {
 	/** Frontmatter property holding the parent note link. */
 	parentProperty: string;
 	separator?: string;
@@ -12,10 +12,10 @@ interface BreadcrumbFieldOptions {
  * A breadcrumb such as "Parent > Current note". The parent opens when clicked;
  * the current note name is plain text because it is already open.
  */
-export function breadcrumbField({
+export function breadcrumbControl({
 	parentProperty,
 	separator = ">",
-}: BreadcrumbFieldOptions): NoteContextPanelField {
+}: BreadcrumbControlOptions): NoteContextPanelControl {
 	return {
 		render(container, context) {
 			const breadcrumbEl = container.createDiv({

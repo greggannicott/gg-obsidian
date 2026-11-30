@@ -650,7 +650,7 @@ If your plugin does not need CSS, delete this file.
 	--link-decoration-hover: none;
 }
 
-.gg-note-context-panel-fields {
+.gg-note-context-panel-controls {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: baseline;
@@ -687,7 +687,7 @@ If your plugin does not need CSS, delete this file.
 	gap: var(--size-4-3);
 }
 
-.gg-note-context-panel-header-actions .gg-note-context-panel-field {
+.gg-note-context-panel-header-actions .gg-note-context-panel-control {
 	font-size: var(--font-ui-medium);
 	line-height: 1;
 }
@@ -697,35 +697,35 @@ If your plugin does not need CSS, delete this file.
 	line-height: 1;
 }
 
-.gg-note-context-panel-field {
+.gg-note-context-panel-control {
 	display: flex;
 	align-items: baseline;
 	gap: var(--size-4-2);
 	font-size: var(--font-ui-small);
 }
 
-.gg-note-context-panel-field-label {
+.gg-note-context-panel-control-label {
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
 }
 
-.gg-note-context-panel-field-separator {
+.gg-note-context-panel-control-separator {
 	color: var(--text-faint);
 }
 
-.gg-note-context-panel-field-value {
+.gg-note-context-panel-control-value {
 	color: var(--text-normal);
 }
 
-.gg-note-context-panel-field-value.is-empty {
+.gg-note-context-panel-control-value.is-empty {
 	color: var(--text-faint);
 }
 
-a.gg-note-context-panel-field-value {
+a.gg-note-context-panel-control-value {
 	color: var(--link-color);
 }
 
-button.gg-note-context-panel-field-value {
+button.gg-note-context-panel-control-value {
 	height: auto;
 	padding: 0;
 	border: 0;
@@ -737,10 +737,10 @@ button.gg-note-context-panel-field-value {
 	text-align: left;
 }
 
-button.gg-note-context-panel-field-value:hover {
+button.gg-note-context-panel-control-value:hover {
 	background: none;
 }
 
-button.gg-note-context-panel-field-value.is-empty {
+button.gg-note-context-panel-control-value.is-empty {
 	color: var(--text-faint);
 }

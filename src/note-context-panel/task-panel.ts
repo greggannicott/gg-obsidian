@@ -7,21 +7,20 @@ import {
 	TASK_STATUSES,
 } from "../tasks";
 import { getPriorityDisplay, getStatusDisplay } from "../utilities";
-import { breadcrumbField } from "./fields/breadcrumb-field";
-import { choiceField } from "./fields/choice-field";
-import { noteLinkField } from "./fields/note-link-field";
+import { breadcrumbControl } from "./controls/breadcrumb-control";
+import { iconChoiceControl } from "./controls/choice-control";
+import { noteLinkControl } from "./controls/note-link-control";
 import type { NoteContextPanelDefinition } from "./types";
 
 export const taskNoteContextPanel: NoteContextPanelDefinition = {
 	categories: ["Task"],
 
-	header: breadcrumbField({ parentProperty: "parents" }),
+	header: breadcrumbControl({ parentProperty: "parents" }),
 
 	headerActions: [
-		choiceField({
+		iconChoiceControl({
 			label: "Status",
 			property: "status",
-			iconOnly: true,
 			options: TASK_STATUSES.map((status) => ({
 				value: status,
 				label: getStatusDisplay(status),
@@ -30,10 +29,9 @@ export const taskNoteContextPanel: NoteContextPanelDefinition = {
 			onSelect: (status, { app, file }) =>
 				setTaskStatus(app, file, status),
 		}),
-		choiceField({
+		iconChoiceControl({
 			label: "Priority",
 			property: "priority",
-			iconOnly: true,
 			options: TASK_PRIORITIES.map((priority) => ({
 				value: priority,
 				label: getPriorityDisplay(priority),
@@ -44,5 +42,5 @@ export const taskNoteContextPanel: NoteContextPanelDefinition = {
 		}),
 	],
 
-	fields: [noteLinkField({ label: "Epic", property: "epic" })],
+	controls: [noteLinkControl({ label: "Epic", property: "epic" })],
 };

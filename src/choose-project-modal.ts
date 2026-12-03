@@ -29,6 +29,8 @@ const STATUS_BAND_ORDER: ProjectStatus[] = [
 	ProjectStatus.WontDo,
 ];
 
+const ONGOING_STATUS = "♾️ Ongoing";
+
 const statusLabel = (status: ProjectStatus): string =>
 	status.replace(/^\d+ - /, "");
 
@@ -36,10 +38,10 @@ const statusDisplay = (status: ProjectStatus): string =>
 	`${STATUS_EMOJI[status]} ${statusLabel(status)}`;
 
 // Rows show a single combined meta line, e.g. "Work · 🔄 In Progress" or
-// "Work · Ongoing" - a project's status is hidden while it is ongoing.
+// "Work · ♾️ Ongoing" - a project's status is hidden while it is ongoing.
 const projectMetaLine = (project: Project): string => {
 	const context = project.context;
-	if (project.ongoing) return `${context} · Ongoing`;
+	if (project.ongoing) return `${context} · ${ONGOING_STATUS}`;
 	if (project.status) return `${context} · ${statusDisplay(project.status)}`;
 	return context;
 };
@@ -47,7 +49,7 @@ const projectMetaLine = (project: Project): string => {
 // Grouping header for a project once its ongoing/status status is folded in,
 // mirroring the meta line and the project selector sort bands.
 const projectGroupKey = (project: Project): string => {
-	if (project.ongoing) return "Ongoing";
+	if (project.ongoing) return ONGOING_STATUS;
 	if (project.status) return statusDisplay(project.status);
 	return "Unknown Status";
 };
@@ -64,7 +66,7 @@ const statusGrouping: ConductorSelectorGrouping<Project> = {
 			buckets.get(key)!.push(item);
 		}
 		const orderedHeaders = [
-			"Ongoing",
+			ONGOING_STATUS,
 			...STATUS_BAND_ORDER.map(statusDisplay),
 			"Unknown Status",
 		];
@@ -92,9 +94,9 @@ const contextGrouping: ConductorSelectorGrouping<Project> = {
 
 // The standard project picker options: active-first, alphabetical ordering, a
 // jira id prefixed onto the name when present, and a single
-// context/status/ongoing meta line. Opens on the flat list; Cmd+S groups by
-// status (ongoing projects under their own "Ongoing" header) and Cmd+C groups
-// by context. No covers - projects don't have any. Callers pass
+// context/status/ongoing meta line. Opens grouped by context (Personal/Work);
+// Cmd+S switches to status grouping (ongoing projects under ♾️ Ongoing) and
+// Cmd+C returns to the flat list. No covers - projects don't have any. Callers pass
 // `initialValue` to prefill the search input (selected on open so it is easy to
 // replace).
 export function projectSelectorOptions(
@@ -114,8 +116,8 @@ export function projectSelectorOptions(
 			{ value: projectMetaLine(project) },
 		],
 		sortItems: compareProjects,
-		groupings: [statusGrouping, contextGrouping],
-		initialGroupingId: null,
+		groupings: [contextGrouping, statusGrouping],
+		initialGroupingId: "context",
 	};
 }
 

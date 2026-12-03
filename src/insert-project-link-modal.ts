@@ -3,7 +3,7 @@ import { projectSelectorOptions } from "./choose-project-modal";
 import { ConductorSelectorModal } from "./conductor-selector-modal";
 import { getOutstandingProjects, Project } from "./projects";
 
-// Outstanding projects only, grouped by status on open. Rows and search reuse
+// Outstanding projects only, grouped by context on open. Rows and search reuse
 // the standard project picker so the context/status meta line and sorting stay
 // consistent with the other project selectors.
 export function showOutstandingProjectsSelector(app: App): Promise<Project[]> {
@@ -11,6 +11,5 @@ export function showOutstandingProjectsSelector(app: App): Promise<Project[]> {
 		...projectSelectorOptions(app, getOutstandingProjects(app)),
 		placeholder: "Filter projects by name or status...",
 		emptyText: "No outstanding projects",
-		initialGroupingId: "status",
 	});
 }

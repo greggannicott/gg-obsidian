@@ -44,6 +44,9 @@ export type ConductorSelectorOptions<T> = {
 	emptyText?: string;
 	// Pre-fills the search input on open.
 	initialValue?: string;
+	// Highlights this item when the list renders, so opening a picker shows
+	// the current value rather than always starting at the first row.
+	initialSelectedItem?: T;
 	defaultItem?: T;
 	getText: (item: T, ctx?: { activeGrouping: string | null }) => string;
 	// Optional fixed-width chip rendered before the title (e.g. a creation time).
@@ -186,6 +189,16 @@ type ConductorSelectorEntry<T> =
 			text: string;
 		};
 
+// The parts of Obsidian's internal suggestion chooser we need. `chooser` isn't
+// part of the public typings, but it is how the list's selected row is set.
+type ConductorSuggestChooser<T> = {
+	setSuggestions(values: T[] | null): void;
+	setSelectedItem(
+		index: number,
+		evt?: MouseEvent | KeyboardEvent | null,
+	): void;
+};
+
 export class ConductorSelectorModal<T> extends SuggestModal<
 	ConductorSelectorEntry<T>
 > {
@@ -228,6 +241,7 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 	}
 
 	onOpen(): void {
+		this.applyInitialSelectedItem();
 		super.onOpen();
 		this.applyInstructionHighlight();
 		if (this.options.initialValue) {
@@ -270,6 +284,34 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 			this.inputEl.dispatchEvent(new Event("input"));
 		};
 		this.inputEl.addEventListener("keydown", this.handleToggleKeydown);
+	}
+
+	/**
+	 * Highlight the configured item whenever the suggestion list renders.
+	 * Obsidian resets the selection to the first row on every update, so wrap
+	 * the chooser's `setSuggestions` rather than setting the row once.
+	 */
+	private applyInitialSelectedItem(): void {
+		const initialItem = this.options.initialSelectedItem;
+		if (initialItem === undefined) return;
+
+		const chooser = (
+			this as unknown as {
+				chooser?: ConductorSuggestChooser<ConductorSelectorEntry<T>>;
+			}
+		).chooser;
+		if (!chooser) return;
+
+		const setSuggestions = chooser.setSuggestions.bind(chooser);
+		chooser.setSuggestions = (values) => {
+			setSuggestions(values);
+			if (!values) return;
+			const index = values.findIndex(
+				(entry) =>
+					entry.kind === "item" && entry.item === initialItem,
+			);
+			if (index >= 0) chooser.setSelectedItem(index, null);
+		};
 	}
 
 	onClose(): void {

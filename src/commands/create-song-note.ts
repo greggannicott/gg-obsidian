@@ -14,6 +14,23 @@ import {
 	showSongPicker,
 	waitForVaultFile,
 } from "src/songs";
+import { getArtistNames } from "src/music-release";
+import { getArtistTitle } from "src/artists";
+import { isFileCategory } from "src/utilities";
+
+// The artist context of the active note when it is a music note: a release
+// contributes its artists, an artist note its own title. Empty for anything
+// else. Used to seed the song search as "{artist} {selected text}".
+const getMusicArtistPrefix = (app: App, file: TFile | null): string => {
+	if (!file) return "";
+	if (isFileCategory(app, file, "Music Release")) {
+		return getArtistNames(app, file).join(", ");
+	}
+	if (isFileCategory(app, file, "Artist")) {
+		return getArtistTitle(app, file);
+	}
+	return "";
+};
 
 export const createSongNote = async (app: App): Promise<void> => {
 	const activeView = app.workspace.getActiveViewOfType(MarkdownView);
@@ -69,9 +86,15 @@ export const createSongNote = async (app: App): Promise<void> => {
 
 	const inVault = getSongNotesBySpotifyId(app);
 
+	// A selected song title seeds the search; inside a music note the artist is
+	// prepended so "{artist} {song}" narrows it down much faster.
+	const artistPrefix = getMusicArtistPrefix(app, activeView?.file ?? null);
+	const initialValue = selectedText.trim()
+		? [artistPrefix, selectedText.trim()].filter(Boolean).join(" ")
+		: "";
+
 	await showSongPicker(app, {
-		// A selected song title (or artist/song text) seeds the search.
-		initialValue: selectedText.trim(),
+		initialValue,
 		inVault,
 		onSelectAsync: async (track) => {
 			const existing = inVault.get(track.id);

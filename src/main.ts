@@ -19,6 +19,11 @@ import { viewTasksCreatedToday } from "./commands/view-tasks-created-today";
 import { createQuote, createQuoteUsingCurrentNoteAsSource } from "./commands/create-quote";
 import { createMeeting } from "./commands/create-meeting";
 import { createEpic } from "./commands/create-epic";
+import { createSongNote } from "./commands/create-song-note";
+import {
+	convertNoteToSong,
+	isNoteConvertibleToSong,
+} from "./commands/convert-note-to-song";
 import {
 	convertNoteToTask,
 	isNoteConvertible,
@@ -488,6 +493,22 @@ export default class ConductorObsidian extends Plugin {
 			name: "Create New Epic",
 			callback: () => void createEpic(this.app),
 		});
+
+		this.addCommand({
+			id: "create-song-note",
+			name: "Create Song Note",
+			callback: () => void createSongNote(this.app),
+		});
+
+		this.addCheckedCommand(
+			"convert-note-to-song",
+			"Convert to Song Note",
+			() => {
+				const file = this.app.workspace.getActiveFile();
+				return Boolean(file && isNoteConvertibleToSong(this.app, file));
+			},
+			() => void convertNoteToSong(this.app),
+		);
 
 		this.addCommand({
 			id: "add-listen",

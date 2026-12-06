@@ -121,6 +121,16 @@ export type ConductorSelectorOptions<T> = {
 	// behind a spinner. Return false to keep it open for another attempt.
 	onSelectAsync?: (item: T) => Promise<boolean>;
 	busyMessage?: string;
+	// Opts the picker into server-side search. When set, `items` is ignored and
+	// the modal calls this (debounced) for every query instead of filtering
+	// locally. Results replace the list; ranking is whatever the callback
+	// returns. Behaviour is unchanged when this is unset.
+	searchItems?: (query: string) => Promise<T[]>;
+	// Minimum trimmed query length before searchItems is called. Defaults to 2,
+	// matching the BFF's song search.
+	searchMinLength?: number;
+	// Debounce applied before calling searchItems. Defaults to 300 ms.
+	searchDebounceMs?: number;
 };
 
 const RECENT_LIMIT_DEFAULT = 10;
@@ -218,6 +228,13 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 	private busy = false;
 	private closedWhileBusy = false;
 	private hideBusy: (() => void) | null = null;
+	// Async (server-side) search state. Only used when options.searchItems is set.
+	private searchResults: T[] = [];
+	private searchResolvedQuery: string | null = null;
+	private searchInFlightQuery: string | null = null;
+	private searchError: string | null = null;
+	private searchTimer: number | null = null;
+	private searchToken = 0;
 
 	constructor(app: App, options: ConductorSelectorOptions<T>) {
 		super(app);
@@ -322,6 +339,12 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 			this.inputEl.removeEventListener("keydown", this.handleToggleKeydown);
 			this.handleToggleKeydown = null;
 		}
+		if (this.searchTimer !== null) {
+			window.clearTimeout(this.searchTimer);
+			this.searchTimer = null;
+		}
+		// Discard any in-flight response so it cannot re-render a closed modal.
+		this.searchToken++;
 		// Obsidian closes the modal BEFORE invoking onChooseSuggestion, so a
 		// selection may still land after onClose. Defer the fallback resolve
 		// by one macrotask; choosing nulls the resolvers first and wins.
@@ -385,7 +408,83 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 		return exists ? null : { kind: "custom", text: q };
 	}
 
+	// Server-side search. Returns the rows for the query answered so far and
+	// schedules a debounced request when a new query needs one. Rendering the
+	// "Searching…" empty state keeps the modal responsive while it waits.
+	private getSearchSuggestions(query: string): ConductorSelectorEntry<T>[] {
+		const q = query.trim();
+		const minLength = this.options.searchMinLength ?? 2;
+
+		if (q.length < minLength) {
+			this.searchResults = [];
+			this.searchResolvedQuery = null;
+			this.searchInFlightQuery = null;
+			this.searchError = null;
+			this.emptyStateText =
+				this.options.emptyText ?? `Type at least ${minLength} characters`;
+			return [];
+		}
+
+		if (q !== this.searchResolvedQuery && q !== this.searchInFlightQuery) {
+			this.scheduleSearch(q);
+		}
+
+		if (this.searchResolvedQuery !== q) {
+			this.emptyStateText = "Searching…";
+			return [];
+		}
+		if (this.searchError) {
+			this.emptyStateText = this.searchError;
+			return [];
+		}
+		if (this.searchResults.length === 0) {
+			this.emptyStateText = "No results";
+			return [];
+		}
+
+		this.emptyStateText = this.options.emptyText ?? "";
+		return this.searchResults.map((item) => ({ kind: "item" as const, item }));
+	}
+
+	private scheduleSearch(q: string): void {
+		const searchItems = this.options.searchItems;
+		if (!searchItems) return;
+
+		if (this.searchTimer !== null) {
+			window.clearTimeout(this.searchTimer);
+			this.searchTimer = null;
+		}
+
+		this.searchInFlightQuery = q;
+		const token = ++this.searchToken;
+		const delay = this.options.searchDebounceMs ?? 300;
+
+		this.searchTimer = window.setTimeout(() => {
+			this.searchTimer = null;
+			void (async () => {
+				try {
+					const results = await searchItems(q);
+					if (token !== this.searchToken) return;
+					this.searchResults = results;
+					this.searchError = null;
+				} catch (error) {
+					if (token !== this.searchToken) return;
+					this.searchResults = [];
+					this.searchError =
+						error instanceof Error ? error.message : String(error);
+				}
+				this.searchResolvedQuery = q;
+				this.searchInFlightQuery = null;
+				this.inputEl.dispatchEvent(new Event("input"));
+			})();
+		}, delay);
+	}
+
 	getSuggestions(query: string): ConductorSelectorEntry<T>[] {
+		if (this.options.searchItems) {
+			return this.getSearchSuggestions(query);
+		}
+
 		const q = query.trim();
 		const leadingItems = this.multiSelect
 			? []

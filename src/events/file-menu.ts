@@ -54,6 +54,10 @@ import {
 import { touchTaskFiles } from "../commands/touch-task";
 import { setProjectStatus } from "../commands/set-status";
 import { convertNoteToTask } from "../commands/convert-note-to-task";
+import {
+	convertNoteToSong,
+	isNoteConvertibleToSong,
+} from "../commands/convert-note-to-song";
 import { openRelatedLinearTicketForFile } from "../commands/linear";
 import { getInboxTriageActions } from "../base-views/inbox-triage-actions";
 
@@ -368,6 +372,15 @@ export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
 				item.setTitle("Convert to Task");
 				item.onClick(() => {
 					void convertNoteToTask(app, file);
+				});
+			});
+		}
+
+		if (isNoteConvertibleToSong(app, file)) {
+			menu.addItem((item) => {
+				item.setTitle("Convert to Song Note");
+				item.onClick(() => {
+					void convertNoteToSong(app, file);
 				});
 			});
 		}

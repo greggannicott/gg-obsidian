@@ -4,7 +4,10 @@ import {
 	SongAlreadyExistsError,
 } from "src/bff";
 import type { SelectionRange } from "src/editor-utils";
-import { replaceSelectionRangeOrInsert } from "src/editor-utils";
+import {
+	getTableDomSelection,
+	replaceSelectionRangeOrInsert,
+} from "src/editor-utils";
 import {
 	getSongNotesBySpotifyId,
 	getTrackUrl,
@@ -15,14 +18,29 @@ import {
 export const createSongNote = async (app: App): Promise<void> => {
 	const activeView = app.workspace.getActiveViewOfType(MarkdownView);
 	const editor = activeView?.editor ?? null;
-	const selectedText = editor?.getSelection() ?? "";
+	let selectedText = editor?.getSelection() ?? "";
 
 	// Captured before the picker opens: once it takes focus the selection is no
 	// longer the user's focus, so the range has to be read now.
-	const selectedRange: SelectionRange | null =
+	let selectedRange: SelectionRange | null =
 		editor && selectedText
 			? { from: editor.getCursor("from"), to: editor.getCursor("to") }
 			: null;
+
+	// A rendered Live Preview table owns its selection in DOM, not in the
+	// editor: editor.getSelection() can be empty there, and its captured
+	// positions go stale when the table reformats. Prefer the mapped range
+	// whenever it validates against the same text.
+	if (editor) {
+		const tableSelection = getTableDomSelection(editor);
+		if (
+			tableSelection &&
+			(!selectedText || tableSelection.text === selectedText)
+		) {
+			selectedText = tableSelection.text;
+			selectedRange = tableSelection.range;
+		}
+	}
 
 	// Replaces the original selection (when there was one) with a link to the
 	// song note, whether it was just created or already existed. The source

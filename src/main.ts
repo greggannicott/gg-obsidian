@@ -136,6 +136,7 @@ import { createFileMenuHandler } from "./events/file-menu";
 import { createFilesMenuHandler } from "./events/files-menu";
 import { registerClosedLinkStrikethrough } from "./events/strikethrough-closed-links";
 import { registerInsertLinkSuggest } from "./insert-link-suggest";
+import { trackTableSelections } from "./editor-utils";
 import { registerNoteContextPanel } from "./note-context-panel/register";
 
 interface ConductorSettings {
@@ -880,6 +881,7 @@ export default class ConductorObsidian extends Plugin {
 		registerClosedLinkStrikethrough(this);
 		registerInsertLinkSuggest(this);
 		registerNoteContextPanel(this);
+		this.register(trackTableSelections());
 
 		if (typeof this.registerBasesView === "function") {
 			const registeredInbox = this.registerBasesView(

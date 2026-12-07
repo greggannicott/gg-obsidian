@@ -1,19 +1,50 @@
+import { TFile } from "obsidian";
+
 import { getNoteTitle } from "../../utilities";
-import type { NoteContextPanelControl } from "../types";
+import type {
+	NoteContextPanelControl,
+	NoteContextPanelContext,
+} from "../types";
 import { createNoteLinkEl, getFirstLinkedNote } from "./note-link";
 
 interface BreadcrumbControlOptions {
-	/** Frontmatter property holding the parent note link. */
-	parentProperty: string;
+	/** Frontmatter property holding the parent note link(s). */
+	parentProperty?: string;
+	/** Resolved parent note(s), in display order, excluding the current note. */
+	getParent?: (context: NoteContextPanelContext) => TFile | null;
+	/** Resolved parent note(s), in display order, excluding the current note. */
+	getParents?: (context: NoteContextPanelContext) => TFile[];
 	separator?: string;
 }
 
+function resolveParents(
+	options: BreadcrumbControlOptions,
+	context: NoteContextPanelContext,
+): TFile[] {
+	if (options.getParents) return options.getParents(context).filter(Boolean);
+	if (options.getParent) {
+		const parent = options.getParent(context);
+		return parent ? [parent] : [];
+	}
+	if (options.parentProperty) {
+		const parent = getFirstLinkedNote(
+			context.app,
+			context.file,
+			options.parentProperty,
+		);
+		return parent ? [parent] : [];
+	}
+	return [];
+}
+
 /**
- * A breadcrumb such as "Parent > Current note". The parent opens when clicked;
+ * A breadcrumb such as "Parent > Current note". Each parent opens when clicked;
  * the current note name is plain text because it is already open.
  */
 export function breadcrumbControl({
 	parentProperty,
+	getParent,
+	getParents,
 	separator = "",
 }: BreadcrumbControlOptions): NoteContextPanelControl {
 	return {
@@ -22,29 +53,34 @@ export function breadcrumbControl({
 				cls: "gg-note-context-panel-breadcrumb",
 			});
 
-			const parent = getFirstLinkedNote(
-				context.app,
-				context.file,
-				parentProperty,
+			const parents = resolveParents(
+				{ parentProperty, getParent, getParents, separator },
+				context,
 			);
-			if (parent) {
-				createNoteLinkEl(
-					breadcrumbEl,
-					context,
-					parent,
-					"gg-note-context-panel-breadcrumb-parent internal-link",
-				);
-			} else {
+			if (parents.length === 0) {
 				breadcrumbEl.createSpan({
 					cls: "gg-note-context-panel-breadcrumb-parent is-empty",
 					text: "N/A",
 				});
+				breadcrumbEl.createSpan({
+					cls: "gg-note-context-panel-breadcrumb-separator",
+					text: separator,
+				});
+			} else {
+				for (const parent of parents) {
+					createNoteLinkEl(
+						breadcrumbEl,
+						context,
+						parent,
+						"gg-note-context-panel-breadcrumb-parent internal-link",
+					);
+					breadcrumbEl.createSpan({
+						cls: "gg-note-context-panel-breadcrumb-separator",
+						text: separator,
+					});
+				}
 			}
 
-			breadcrumbEl.createSpan({
-				cls: "gg-note-context-panel-breadcrumb-separator",
-				text: separator,
-			});
 			breadcrumbEl.createSpan({
 				cls: "gg-note-context-panel-breadcrumb-title",
 				text: getNoteTitle(context.app, context.file),

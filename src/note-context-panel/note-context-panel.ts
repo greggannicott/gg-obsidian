@@ -19,6 +19,12 @@ export function createNoteContextPanel(
 	const panelEl = createDiv({ cls: NOTE_CONTEXT_PANEL_CLASS });
 	panelEl.dataset.path = file.path;
 
+	const hasControls = Boolean(definition.controls?.length);
+	const hasRender = Boolean(definition.render);
+	if (!hasControls && !hasRender) {
+		panelEl.addClass("gg-note-context-panel--header-only");
+	}
+
 	const context: NoteContextPanelContext = { app, file };
 	if (definition.header || definition.headerActions?.length) {
 		const headerRowEl = panelEl.createDiv({

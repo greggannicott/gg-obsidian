@@ -657,6 +657,15 @@ If your plugin does not need CSS, delete this file.
 	text-decoration: none;
 }
 
+/* When the panel carries only a breadcrumb (no controls/body), the outer
+   padding and gap would leave an empty strip below the header. Collapse it. */
+.gg-note-context-panel--header-only {
+	gap: 0;
+	padding: 0;
+	margin-bottom: var(--size-4-4);
+	border-bottom: none;
+}
+
 .gg-note-context-panel-controls {
 	display: flex;
 	flex-wrap: wrap;

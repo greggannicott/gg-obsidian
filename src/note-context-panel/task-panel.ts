@@ -7,7 +7,7 @@ import {
 	TASK_STATUSES,
 } from "../tasks";
 import { getPriorityDisplay, getStatusDisplay } from "../utilities";
-import { breadcrumbControl } from "./controls/breadcrumb-control";
+import { exceptionBreadcrumb } from "./controls/exception-breadcrumb";
 import { iconChoiceControl } from "./controls/choice-control";
 import { noteLinkControl } from "./controls/note-link-control";
 import type { NoteContextPanelDefinition } from "./types";
@@ -15,7 +15,7 @@ import type { NoteContextPanelDefinition } from "./types";
 export const taskNoteContextPanel: NoteContextPanelDefinition = {
 	categories: ["Task"],
 
-	header: breadcrumbControl({ parentProperty: "parents" }),
+	header: exceptionBreadcrumb("parents"),
 
 	headerActions: [
 		iconChoiceControl({

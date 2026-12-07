@@ -18,7 +18,7 @@ export const openRelatedLinearTicketForFile = (
 ): void => {
 	const ticketId = getRelatedTicketIdForFile(app, file);
 	if (!ticketId) {
-		new Notice("Cannot open a Linear ticket: no jira-id on the task or its parent project");
+		new Notice("Cannot open a Linear ticket: no jira-id on this note or its parent project");
 		return;
 	}
 

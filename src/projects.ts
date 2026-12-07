@@ -184,7 +184,13 @@ export function getRelatedTicketIdForFile(
 			return project.jiraId;
 		}
 	}
-	return null;
+
+	// Any other file (e.g. a project note, meeting note, scratch note) inherits
+	// its ticket ID from a parent project linked via `parents` frontmatter.
+	// Pick the first parent project that actually has a jira-id, so a personal
+	// project without a Linear ID listed first doesn't block a linked one.
+	const parentProject = getProjectsForFile(app, file).find((p) => p.jiraId);
+	return parentProject?.jiraId ?? null;
 }
 
 // Get a list of projects.

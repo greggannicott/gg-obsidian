@@ -187,17 +187,18 @@ export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
 			});
 		}
 
-		if (isTask || isProject) {
-			const ticketId = getRelatedTicketIdForFile(app, file);
+		// Show the item whenever the file resolves to a Linear ticket — that
+		// includes project notes and any other note whose `parents` include a
+		// project with a jira-id.
+		const ticketId = getRelatedTicketIdForFile(app, file);
 
-			if (ticketId) {
-				menu.addItem((item) => {
-					item.setTitle("Open Related Linear Ticket");
-					item.onClick(() => {
-						openRelatedLinearTicketForFile(app, file, linearBaseUrl);
-					});
+		if (ticketId) {
+			menu.addItem((item) => {
+				item.setTitle("Open Related Linear Ticket");
+				item.onClick(() => {
+					openRelatedLinearTicketForFile(app, file, linearBaseUrl);
 				});
-			}
+			});
 		}
 
 		const isJournal =

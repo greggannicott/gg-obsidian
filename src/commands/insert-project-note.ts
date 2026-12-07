@@ -32,11 +32,13 @@ export const insertProjectNote = async (app: App): Promise<boolean> => {
 	if (!choice) return false;
 
 	let note: Awaited<ReturnType<typeof createProjectNote>>;
+	let created = false;
 	if (choice.kind === "create") {
 		note = await createProjectNote(app, {
 			openCreated: false,
 			selectedText,
 		});
+		created = !!note;
 	} else {
 		note = choice.file;
 	}
@@ -68,5 +70,8 @@ export const insertProjectNote = async (app: App): Promise<boolean> => {
 	if (!inserted) return false;
 
 	new Notice(`Inserted link to "${sanitizedDisplay || note.basename}"`);
+	if (created) {
+		await app.workspace.getLeaf("tab").openFile(note);
+	}
 	return true;
 };

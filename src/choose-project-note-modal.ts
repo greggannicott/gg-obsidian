@@ -45,27 +45,12 @@ export function projectNoteSelectorOptions(
 			: true,
 	);
 
-	const items: ProjectNoteChoice[] = [];
-	if (includeCreate) items.push(CREATE_ITEM);
-	items.push(...files.map((file) => ({ kind: "note" as const, file })));
+	const items: ProjectNoteChoice[] = files.map((file) => ({
+		kind: "note" as const,
+		file,
+	}));
 
 	const groups = [
-		...(includeCreate
-			? [
-					{
-						id: "actions",
-						label: "Actions",
-						buildGroups: (entries: ProjectNoteChoice[]) => {
-							const create = entries.filter(
-								(e) => e.kind === "create",
-							);
-							return create.length
-								? [{ header: "Actions", items: create }]
-								: [];
-						},
-					},
-			  ]
-			: []),
 		{
 			id: "project",
 			label: "By Project",
@@ -123,6 +108,7 @@ export function projectNoteSelectorOptions(
 
 	return {
 		items,
+		leadingItems: includeCreate ? [CREATE_ITEM] : undefined,
 		placeholder: associations
 			? "Select a project note from a project or epic associated with this note..."
 			: "Select a project note...",
@@ -164,9 +150,6 @@ export function projectNoteSelectorOptions(
 			return meta.length ? meta : null;
 		},
 		sortItems: (a, b) => {
-			// Keep the create row pinned to the top.
-			if (a.kind === "create" && b.kind !== "create") return -1;
-			if (b.kind === "create" && a.kind !== "create") return 1;
 			if (a.kind === "note" && b.kind === "note") {
 				const projectOrder = (getProjectName(app, a.file) ?? "").localeCompare(
 					getProjectName(app, b.file) ?? "",

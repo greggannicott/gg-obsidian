@@ -808,6 +808,58 @@ a.gg-note-context-panel-control-value {
 	vertical-align: middle;
 }
 
+/* Header (top bar) symbol actions: pointer cursor + hover affordance. */
+.gg-note-context-panel-header-action {
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 2px 4px;
+	border-radius: var(--radius-s);
+	color: var(--text-muted);
+	transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.gg-note-context-panel-header-action:hover {
+	color: var(--text-normal);
+	background-color: var(--background-modifier-hover);
+}
+
+.gg-note-context-panel-header-action.is-active {
+	color: var(--interactive-accent);
+}
+
+.gg-note-context-panel-header-action:disabled {
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+
+.gg-note-context-panel-header-action:disabled:hover {
+	background-color: transparent;
+	color: var(--text-muted);
+}
+
+/* Metadata-row actionable values: pointer cursor + hover affordance. */
+.gg-note-context-panel-control-value {
+	cursor: pointer;
+	transition: color 0.1s ease, text-decoration 0.1s ease;
+}
+
+.gg-note-context-panel-control-value:hover {
+	color: var(--interactive-accent);
+	text-decoration: underline;
+}
+
+.gg-note-context-panel-control-value:disabled {
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+
+.gg-note-context-panel-control-value:disabled:hover {
+	color: var(--text-muted);
+	text-decoration: none;
+}
+
 button.gg-note-context-panel-control-value {
 	height: auto;
 	padding: 0;

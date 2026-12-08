@@ -156,7 +156,7 @@ const musicReleaseActions: (CommandNoteAction | ToggleNoteAction | LinkNoteActio
 		id: "add-to-rotation",
 		label: "Add to Rotation",
 		kind: "command",
-		icon: "refresh-cw",
+		icon: "rotate-cw-square",
 		iconOnly: true,
 		panelPlacement: "header",
 		placement: { kind: "group", name: "Music" },

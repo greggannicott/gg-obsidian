@@ -64,6 +64,8 @@ import {
 } from "../commands/convert-note-to-song";
 import { openRelatedLinearTicketForFile } from "../commands/linear";
 import { getInboxTriageActions } from "../base-views/inbox-triage-actions";
+import { getNoteActionsForFile, resolveActionContext } from "../note-actions/registry";
+import type { NoteAction, NoteActionContext } from "../note-actions/types";
 
 /** Notes can carry #inbox in frontmatter or as an inline tag. */
 function hasInboxTag(app: App, file: TFile): boolean {
@@ -73,6 +75,62 @@ function hasInboxTag(app: App, file: TFile): boolean {
 			.getFileCache(file)
 			?.tags?.some((tag) => tag.tag === "#inbox") === true
 	);
+}
+
+function renderMenuAction(
+	container: any,
+	action: NoteAction,
+	ctx: NoteActionContext,
+): void {
+	if (action.kind === "toggle") {
+		container.addItem((item: any) => {
+			item.setTitle(action.label);
+			item.setChecked(action.get(ctx));
+			if (action.icon) item.setIcon(action.icon);
+			item.onClick(() => {
+				void action.set(ctx, !action.get(ctx));
+			});
+		});
+		return;
+	}
+	if (action.kind === "command") {
+		container.addItem((item: any) => {
+			item.setTitle(action.label);
+			if (action.icon) item.setIcon(action.icon);
+			if (action.enabled && !action.enabled(ctx)) {
+				item.setDisabled(true);
+			}
+			item.onClick(() => {
+				void action.run(ctx);
+			});
+		});
+		return;
+	}
+	// choice
+	container.addItem((item: any) => {
+		item.setTitle(action.label);
+		if (action.icon) item.setIcon(action.icon);
+		const submenu = item.setSubmenu();
+		const current = action.get(ctx);
+		for (const opt of action.options) {
+			submenu.addItem((subItem: any) => {
+				subItem.setTitle(opt.label);
+				subItem.setChecked(current === opt.value);
+				subItem.onClick(() => {
+					void action.set(ctx, opt.value);
+				});
+			});
+		}
+		if (action.clearable !== false) {
+			submenu.addSeparator();
+			submenu.addItem((subItem: any) => {
+				subItem.setTitle(action.clearLabel ?? "Clear");
+				subItem.onClick(() => {
+					void action.set(ctx, null);
+				});
+			});
+		}
+	});
 }
 
 export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
@@ -255,161 +313,59 @@ export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
 			});
 		}
 
-		const isMusicRelease =
-			categories &&
-			Array.isArray(categories) &&
-			categories.includes("[[Music Release]]");
+		// Note Actions (category-driven). Render grouped actions under their
+		// named submenus first, then top-level actions. Presentation details
+		// (disabled/checked/submenu) are derived from each action's kind.
+		const noteActions = getNoteActionsForFile(app, file);
 
-		if (isMusicRelease) {
-			addMusicItem((item: any) => {
-				item.setTitle("Add to Listening Backlog");
-				item.onClick(() => {
-					void showAddToBacklog(app, file, true);
-				});
-			});
-
-			addMusicItem((item: any) => {
-				item.setTitle("Record Listen");
-				item.onClick(() => {
-					void addListen(app, file);
-				});
-			});
-
-			addMusicItem((item: any) => {
-				item.setTitle("Copy Artist and Release Name");
-				item.onClick(() => {
-					void copyToClipboard(getReleaseSummary(app, file));
-				});
-			});
-
-			if (hasUnresolvedBacklogItems(app, file.basename)) {
-				addMusicItem((item: any) => {
-					item.setTitle("Mark as Skipped");
-					item.onClick(() => {
-						void markBacklogItemsSkipped(
-							app,
-							file.basename,
-						).then((count) => {
-							new Notice(
-								`Marked ${count} backlog item(s) as skipped`,
-							);
-						});
-					});
-				});
-			}
+		// Grouped actions -> submenus (e.g. "Music").
+		const grouped = new Map<string, typeof noteActions>();
+		for (const action of noteActions) {
+			const placement = action.placement ?? { kind: "top-level" };
+			if (placement.kind !== "group") continue;
+			if (!grouped.has(placement.name)) grouped.set(placement.name, []);
+			grouped.get(placement.name)!.push(action);
 		}
-
-		const isBacklogItem =
-			categories &&
-			Array.isArray(categories) &&
-			categories.includes("[[Backlog Item]]");
-
-		if (isBacklogItem) {
-			const status = getBacklogItemStatus(app, file);
-			const isUnresolved =
-				status === null || status === BacklogItemStatus.ToListen;
-
-			if (isUnresolved) {
-				addMusicItem((item: any) => {
-					item.setTitle("Record Listen");
-					item.onClick(() => {
-						const releaseName = getBacklogItemReleaseName(app, file);
-						if (!releaseName) {
-							new Notice("Backlog item has no linked music release");
-							return;
-						}
-						const release = getReleaseFile(app, releaseName, file.path);
-						if (!release) {
-							new Notice(`Music release [${releaseName}] not found`);
-							return;
-						}
-						void addListen(app, release);
-					});
-				});
-
-				addMusicItem((item: any) => {
-					item.setTitle("Mark as Skipped");
-					item.onClick(() => {
-						void setBacklogItemStatus(
-							app,
-							file,
-							BacklogItemStatus.Skipped,
-						).then(() => {
-							new Notice("Backlog item marked as skipped");
-						});
-					});
-				});
-			}
-		}
-
-		const rateReleaseTarget = getRateableRelease(app, file);
-		if (rateReleaseTarget) {
-			addMusicSeparator();
-			addMusicItem((item: any) => {
-				item.setTitle("Add to Rotation");
-				item.setDisabled(getReleaseInRotation(app, rateReleaseTarget));
-				item.onClick(() => {
-					void showRemoveFromRotation(app, rateReleaseTarget);
-				});
-			});
-
-			addMusicItem((item: any) => {
-				item.setTitle("Grower");
-				item.setChecked(isGrowing(app, rateReleaseTarget));
-				item.onClick(() => {
-					void toggleGrowing(app, rateReleaseTarget);
-				});
-			});
-
-			const currentRating = getReleaseRating(app, rateReleaseTarget);
-			menu.addItem((item) => {
-				item.setTitle("Rate");
-				const submenu = (item as any).setSubmenu();
-				for (const rating of RATING_OPTIONS) {
-					submenu.addItem((subItem: any) => {
-						subItem.setTitle(getRatingLabel(rating));
-						subItem.setChecked(currentRating === rating);
-						subItem.onClick(() => {
-							void rateRelease(app, rateReleaseTarget, rating);
-						});
+		for (const [groupName, groupActions] of grouped) {
+			let submenu: any = null;
+			let itemCount = 0;
+			let lastSection: string | undefined;
+			const ensureSubmenu = (): any => {
+				if (!submenu) {
+					menu.addItem((item: any) => {
+						item.setTitle(groupName);
+						submenu = item.setSubmenu();
 					});
 				}
-				submenu.addSeparator();
-				submenu.addItem((subItem: any) => {
-					subItem.setTitle("Clear");
-					subItem.onClick(() => {
-						void rateRelease(app, rateReleaseTarget, 0);
-					});
-				});
-			});
-		}
-
-		if (file.extension === "md" && isFileCategory(app, file, "Music Release")) {
-			if (!rateReleaseTarget) {
-				addMusicSeparator();
+				return submenu;
+			};
+			const addSeparatorIfNeeded = (section?: string): void => {
+				if (!submenu || itemCount === 0) return;
+				if (section !== undefined && section === lastSection) return;
+				if (section === undefined && lastSection === undefined) return;
+				// Insert a separator between distinct sections.
+				if (section !== lastSection) {
+					submenu.addSeparator();
+				}
+			};
+			for (const action of groupActions) {
+				const ctx = resolveActionContext(app, file, action);
+				if (!ctx) continue;
+				ensureSubmenu();
+				addSeparatorIfNeeded(action.section);
+				renderMenuAction(submenu, action, ctx);
+				itemCount++;
+				lastSection = action.section;
 			}
-			addMusicItem((item: any) => {
-				item.setTitle("For Focusing");
-				item.setChecked(isForFocusing(app, file));
-				item.onClick(() => {
-					void toggleForFocusing(app, file);
-				});
-			});
 		}
 
-		const hasTargetCategory =
-			file.extension === "md" &&
-			!file.path.startsWith("_templates/") &&
-			isFileCategory(app, file, "Music Release", "Artist", "Label");
-
-		if (hasTargetCategory && !fileHasTag(app, file, "reason-done")) {
-			addMusicSeparator();
-			addMusicItem((item: any) => {
-				item.setTitle("Add '#reason-done' Tag");
-				item.onClick(() => {
-					addTag(app, file, "reason-done");
-				});
-			});
+		// Top-level actions (e.g. Rate).
+		for (const action of noteActions) {
+			const placement = action.placement ?? { kind: "top-level" };
+			if (placement.kind !== "top-level") continue;
+			const ctx = resolveActionContext(app, file, action);
+			if (!ctx) continue;
+			renderMenuAction(menu, action, ctx);
 		}
 
 		if (

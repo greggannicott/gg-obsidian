@@ -1,0 +1,170 @@
+import { App, Notice, TFile } from "obsidian";
+
+import { addTag, copyToClipboard, fileHasTag, isFileCategory, isFileType } from "../../utilities";
+import {
+	getRateableRelease,
+	getReleaseInRotation,
+	getReleaseSummary,
+} from "../../music-release";
+import { isGrowing, toggleGrowing } from "../../commands/growing";
+import { isForFocusing, toggleForFocusing } from "../../commands/for-focusing";
+import { showAddToBacklog } from "../../commands/add-to-backlog";
+import { addListen } from "../../commands/add-listen";
+import { showRemoveFromRotation } from "../../commands/add-to-rotation";
+import {
+	BacklogItemStatus,
+	getBacklogItemReleaseName,
+	getBacklogItemStatus,
+	hasUnresolvedBacklogItems,
+	markBacklogItemsSkipped,
+	setBacklogItemStatus,
+} from "../../backlog";
+import { getReleaseFile } from "../../music-release";
+import type { CommandNoteAction, ToggleNoteAction } from "../types";
+
+const musicReleaseActions: (CommandNoteAction | ToggleNoteAction)[] = [
+	{
+		id: "add-to-listening-backlog",
+		label: "Add to Listening Backlog",
+		kind: "command",
+		icon: "list-plus",
+		iconOnly: true,
+		placement: { kind: "group", name: "Music" },
+		section: "backlog",
+		resolveTarget: (app, file) =>
+			isFileCategory(app, file, "Music Release") ? file : null,
+		run: (ctx) => {
+			void showAddToBacklog(ctx.app, ctx.target, true);
+		},
+	},
+	{
+		id: "record-listen",
+		label: "Record Listen",
+		kind: "command",
+		icon: "headphones",
+		iconOnly: true,
+		placement: { kind: "group", name: "Music" },
+		section: "backlog",
+		resolveTarget: (app, file) => {
+			if (isFileCategory(app, file, "Music Release")) return file;
+			if (isFileCategory(app, file, "Backlog Item") && isFileType(app, file, "Listen")) {
+				const status = getBacklogItemStatus(app, file);
+				const isUnresolved = status === null || status === BacklogItemStatus.ToListen;
+				if (!isUnresolved) return null;
+				const releaseName = getBacklogItemReleaseName(app, file);
+				if (!releaseName) return null;
+				return getReleaseFile(app, releaseName, file.path);
+			}
+			return null;
+		},
+		run: (ctx) => {
+			void addListen(ctx.app, ctx.target);
+		},
+	},
+	{
+		id: "copy-artist-and-release-name",
+		label: "Copy Artist and Release Name",
+		kind: "command",
+		icon: "copy",
+		iconOnly: true,
+		placement: { kind: "group", name: "Music" },
+		section: "backlog",
+		resolveTarget: (app, file) =>
+			isFileCategory(app, file, "Music Release") ? file : null,
+		run: (ctx) => {
+			void copyToClipboard(getReleaseSummary(ctx.app, ctx.target));
+		},
+	},
+	{
+		id: "mark-as-skipped",
+		label: "Mark as Skipped",
+		kind: "command",
+		icon: "skip-forward",
+		placement: { kind: "group", name: "Music" },
+		section: "backlog",
+		resolveTarget: (app, file) => {
+			if (isFileCategory(app, file, "Music Release")) {
+				return hasUnresolvedBacklogItems(app, file.basename) ? file : null;
+			}
+			if (isFileCategory(app, file, "Backlog Item") && isFileType(app, file, "Listen")) {
+				const status = getBacklogItemStatus(app, file);
+				const isUnresolved = status === null || status === BacklogItemStatus.ToListen;
+				return isUnresolved ? file : null;
+			}
+			return null;
+		},
+		run: (ctx) => {
+			if (isFileCategory(ctx.app, ctx.target, "Music Release")) {
+				void markBacklogItemsSkipped(ctx.app, ctx.target.basename).then((count: number) => {
+					new Notice(`Marked ${count} backlog item(s) as skipped`);
+				});
+			} else {
+				void setBacklogItemStatus(ctx.app, ctx.target, BacklogItemStatus.Skipped).then(() => {
+					new Notice("Backlog item marked as skipped");
+				});
+			}
+		},
+	},
+	{
+		id: "add-to-rotation",
+		label: "Add to Rotation",
+		kind: "command",
+		icon: "refresh-cw",
+		iconOnly: true,
+		placement: { kind: "group", name: "Music" },
+		section: "rotation",
+		resolveTarget: (app, file) => getRateableRelease(app, file),
+		enabled: (ctx) => !getReleaseInRotation(ctx.app, ctx.target),
+		run: (ctx) => {
+			void showRemoveFromRotation(ctx.app, ctx.target);
+		},
+	},
+	{
+		id: "growing",
+		label: "Grower",
+		kind: "toggle",
+		placement: { kind: "group", name: "Music" },
+		section: "rotation",
+		resolveTarget: (app, file) => getRateableRelease(app, file),
+		get: (ctx) => isGrowing(ctx.app, ctx.target),
+		set: (ctx, next) => {
+			if (isGrowing(ctx.app, ctx.target) !== next) {
+				void toggleGrowing(ctx.app, ctx.target);
+			}
+		},
+	},
+	{
+		id: "for-focusing",
+		label: "For Focusing",
+		kind: "toggle",
+		placement: { kind: "group", name: "Music" },
+		section: "focus",
+		resolveTarget: (app, file) =>
+			isFileCategory(app, file, "Music Release") ? file : null,
+		get: (ctx) => isForFocusing(ctx.app, ctx.target),
+		set: (ctx, next) => {
+			if (isForFocusing(ctx.app, ctx.target) !== next) {
+				void toggleForFocusing(ctx.app, ctx.target);
+			}
+		},
+	},
+	{
+		id: "add-reason-done-tag",
+		label: "Add '#reason-done' Tag",
+		kind: "command",
+		icon: "tag",
+		placement: { kind: "group", name: "Music" },
+		section: "tags",
+		resolveTarget: (app, file) => {
+			if (file.path.startsWith("_templates/")) return null;
+			if (!isFileCategory(app, file, "Music Release", "Artist", "Label")) return null;
+			if (fileHasTag(app, file, "reason-done")) return null;
+			return file;
+		},
+		run: (ctx) => {
+			addTag(ctx.app, ctx.target, "reason-done");
+		},
+	},
+];
+
+export { musicReleaseActions };

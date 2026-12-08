@@ -774,6 +774,40 @@ a.gg-note-context-panel-control-value {
 	color: var(--link-color);
 }
 
+.gg-note-context-panel-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+	margin-top: var(--size-4-1);
+}
+
+.gg-note-context-panel-action {
+	font-size: var(--font-ui-small);
+}
+
+.gg-note-context-panel-action--toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.gg-note-context-panel-action--toggle input[type="checkbox"] {
+	margin: 0;
+}
+
+.gg-note-context-panel-action--command,
+.gg-note-context-panel-action--choice {
+	padding: 2px 8px;
+}
+
+.gg-note-context-panel-action-icon {
+	display: inline-flex;
+	align-items: center;
+	margin-right: 4px;
+	vertical-align: middle;
+}
+
 button.gg-note-context-panel-control-value {
 	height: auto;
 	padding: 0;

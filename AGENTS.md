@@ -21,7 +21,7 @@
 ## Release wiring (tags drive releases)
 
 - GitHub Actions `.github/workflows/release.yml` runs on any pushed tag, builds, then creates a GitHub Release and uploads `main.js`, `manifest.json`, `styles.css`.
-- Tag name must equal `manifest.json`'s `version` (no leading `v`). `.npmrc` sets `tag-version-prefix=""`.
+- Tag name must equal `manifest.json`'s version (no leading `v`). `.npmrc` sets `tag-version-prefix=""`.
 - `./publish.zsh [major|minor|patch] [flags]` bumps `manifest.json`, commits, tags, and pushes (all by default). It requires `jq`. Non-interactive: runs every step without prompting. Flags: `--no-commit`, `--no-tag`, `--no-push`, `--dry-run`, `-h/--help`. Defaults to `patch` if no level given. Trigger via the `/publish` command.
 - `npm run version` updates `manifest.json` and `versions.json` from `package.json`'s version (via `version-bump.mjs`). In this repo `package.json` version and `manifest.json` version are currently not aligned, so running this will overwrite `manifest.json`'s version.
 
@@ -64,3 +64,57 @@
 ## Local artifacts
 
 - `main.js` and `data.json` are runtime artifacts and are ignored by git (`.gitignore`); releases are produced by CI from tags.
+
+## Note Actions (category-driven menu & panel items)
+
+A **Note Action** is a single affordance declared for a note category (or globally). It manifests in the Obsidian UI in two places: the file context menu and the note context panel. The **Action kind** determines how it behaves and how each surface renders it.
+
+Vocabulary:
+- **Note Action** — one declared affordance bound to a category (or to all notes). Unit you list per category.
+- **Action kind** — its behavior/render type: `toggle`, `command`, or `choice`.
+- **Surface** — `menu` (file context menu) or `panel` (note context panel). An action declares which surfaces it appears on (default: both).
+- **Placement** — `top-level` (menu item at the top level) or `{ group: "<name>" }` (item inside a named submenu, e.g. "Music").
+- **Section** — optional grouping label within a submenu; a separator is inserted when the section changes.
+
+Kinds (each kind's menu + panel rendering is fixed; change it once and every action of that kind benefits):
+
+| Kind | Menu rendering | Panel rendering | Required fields |
+|---|---|---|---|
+| `toggle` | Checkmarked menu item | Checkbox (label + checkbox) | `get(ctx)`, `set(ctx, next)` |
+| `command` | Menu item (disabled when `enabled` is false) | Button | `run(ctx)`, optional `enabled(ctx)` |
+| `choice` | Submenu with checked current option + "Clear" (when clearable) | Button showing current value; opens a picker | `options`, `get(ctx)`, `set(ctx, value \| null)` |
+
+Declaration shape (TS), e.g. in `src/note-actions/definitions/<domain>.ts`:
+
+```ts
+{
+  id: "growing",
+  label: "Grower",
+  kind: "toggle",
+  placement: { kind: "group", name: "Music" },
+  section: "rotation",
+  surfaces: ["menu", "panel"], // default; may be omitted
+  resolveTarget: (app, file) => getRateableRelease(app, file), // null hides the action
+  when: (ctx) => true, // optional extra visibility gate
+  get: (ctx) => isGrowing(ctx.app, ctx.target),
+  set: (ctx, next) => { /* set the boolean */ },
+}
+```
+
+Registry:
+- Global actions (apply to every non-template markdown note) go in `src/note-actions/definitions/` and are listed in `GLOBAL_ACTIONS` in `src/note-actions/registry.ts`.
+- Category actions go in `CATEGORY_ACTIONS` keyed by the category name (e.g. `"Music Release"`).
+- `getNoteActionsForFile(app, file)` resolves targets, applies `when`, de-dupes by id (first wins), and returns the final list. Both the file menu (`src/events/file-menu.ts`) and the note context panel (`src/note-context-panel/`) render from this list.
+
+How to request a new feature (recipes):
+- "Add a toggle to <Category> for frontmatter `<prop>`": add a `toggle` Note Action to that category's list, with `resolveTarget` returning the note when applicable, `get` reading `frontmatter.<prop>`, `set` writing it. It will appear as a checked menu item and a panel checkbox automatically.
+- "Add a button to <Category> that runs <command>": add a `command` Note Action with `run`. It appears as a menu item and a panel button.
+- "Add a choice to <Category> for `<prop>` with options X/Y/Z": add a `choice` Note Action with `options`, `get`, `set`. It appears as a submenu and a panel choice control.
+- To change how a kind renders everywhere, edit the kind's renderer in the file menu (`renderMenuAction`) and/or the panel (`renderPanelAction` in `src/note-context-panel/actions-area.ts`).
+
+Notes:
+- `resolveTarget` returning `null` hides the action entirely (use for applicability like "only rateable releases").
+- `when` is an additional visibility gate evaluated after target resolution.
+- `enabled` (command only) shows the item disabled rather than hiding it.
+- The universal `rating` action is global and resolves its target per context (rateable release when applicable, otherwise the note itself), so every non-template markdown note gets a top-level "Rate" menu item and a panel choice control.
+- New panel-only areas are not needed: the generic actions area is auto-rendered by `createNoteContextPanel` for any panel (including category-base panels and previously panel-less notes).

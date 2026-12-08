@@ -1,6 +1,7 @@
 import { App, TFile } from "obsidian";
 
 import { isFileCategory } from "../utilities";
+import { getPanelNoteActions } from "./actions-area";
 import { taskNoteContextPanel } from "./task-panel";
 import { projectNoteNoteContextPanel } from "./project-note-panel";
 import { getCategoryBasePanel } from "./category-panel";
@@ -23,5 +24,13 @@ export function getNoteContextPanelDefinition(
 	);
 	if (specific) return specific;
 
-	return getCategoryBasePanel(app, file);
+	const base = getCategoryBasePanel(app, file);
+	if (base) return base;
+
+	// Notes without a dedicated/base panel still get one when they carry
+	// panel-surface note actions (e.g. the universal Rating action).
+	if (getPanelNoteActions(app, file).length > 0) {
+		return { categories: [] };
+	}
+	return null;
 }

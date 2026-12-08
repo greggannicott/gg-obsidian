@@ -1,0 +1,90 @@
+import { App, TFile } from "obsidian";
+
+export type NoteActionSurface = "menu" | "panel";
+
+export interface NoteActionContext {
+	app: App;
+	/** The note the action is being invoked on (clicked/opened note). */
+	file: TFile;
+	/** The note the action actually operates on (defaults to `file`). */
+	target: TFile;
+}
+
+export type NoteActionPlacement =
+	| { kind: "top-level" }
+	| { kind: "group"; name: string };
+
+export interface NoteActionBase {
+	id: string;
+	label: string;
+	kind: "toggle" | "command" | "choice";
+	/** Surfaces this action renders on. Defaults to both. */
+	surfaces?: NoteActionSurface[];
+	/** Where it appears in the file menu. Defaults to top-level. */
+	placement?: NoteActionPlacement;
+	/** Optional section within a group; a separator is inserted when it changes. */
+	section?: string;
+	icon?: string;
+	/**
+	 * When true, the panel renders the icon instead of the text label
+	 * (the label is kept as a tooltip). The menu always shows icon+text.
+	 */
+	iconOnly?: boolean;
+	/**
+	 * Resolve the note the action operates on. Return null when the action
+	 * doesn't apply to this note (hides the action entirely).
+	 */
+	resolveTarget?: (app: App, file: TFile) => TFile | null;
+	/** Extra visibility gate evaluated with the resolved context. */
+	when?: (ctx: NoteActionContext) => boolean;
+}
+
+export interface ToggleNoteAction extends NoteActionBase {
+	kind: "toggle";
+	get: (ctx: NoteActionContext) => boolean;
+	set: (ctx: NoteActionContext, next: boolean) => void | Promise<void>;
+}
+
+export interface CommandNoteAction extends NoteActionBase {
+	kind: "command";
+	run: (ctx: NoteActionContext) => void | Promise<void>;
+	/** When false, the item is shown but disabled (menu) / button disabled (panel). */
+	enabled?: (ctx: NoteActionContext) => boolean;
+}
+
+export interface ChoiceOption {
+	value: string | number;
+	label: string;
+}
+
+export interface ChoiceNoteAction extends NoteActionBase {
+	kind: "choice";
+	options: ChoiceOption[];
+	clearable?: boolean;
+	clearLabel?: string;
+	get: (ctx: NoteActionContext) => string | number | null;
+	set: (ctx: NoteActionContext, value: string | number | null) => void | Promise<void>;
+}
+
+export type NoteAction = ToggleNoteAction | CommandNoteAction | ChoiceNoteAction;
+
+export const DEFAULT_SURFACES: NoteActionSurface[] = ["menu", "panel"];
+
+export function actionSurfaces(action: NoteAction): NoteActionSurface[] {
+	return action.surfaces && action.surfaces.length > 0
+		? action.surfaces
+		: DEFAULT_SURFACES;
+}
+
+export function resolveActionContext(
+	app: App,
+	file: TFile,
+	action: NoteAction,
+): NoteActionContext | null {
+	const resolver = action.resolveTarget ?? ((_app, f) => f);
+	const target = resolver(app, file);
+	if (!target) return null;
+	const ctx: NoteActionContext = { app, file, target };
+	if (action.when && !action.when(ctx)) return null;
+	return ctx;
+}

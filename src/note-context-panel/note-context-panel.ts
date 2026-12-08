@@ -1,6 +1,7 @@
 import { App, TFile } from "obsidian";
 
 import { getNoteContextPanelDefinition } from "./registry";
+import { renderNoteActionsArea } from "./actions-area";
 import type { NoteContextPanelContext } from "./types";
 
 export const NOTE_CONTEXT_PANEL_CLASS = "gg-note-context-panel";
@@ -54,6 +55,7 @@ export function createNoteContextPanel(
 			control.render(controlsEl, context);
 		});
 	}
+	renderNoteActionsArea(panelEl, context);
 	definition.render?.(panelEl, context);
 	return panelEl;
 }

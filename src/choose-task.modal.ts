@@ -104,7 +104,7 @@ export function showTaskSelector(
 				buckets.get(key)!.push(task);
 			}
 			return STATUS_ORDER.map((status) => ({
-				header: `${STATUS_EMOJI[status]} ${status}`,
+				header: `${status}`,
 				items: buckets.get(status) ?? [],
 			}));
 		},

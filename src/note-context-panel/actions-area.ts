@@ -171,6 +171,10 @@ function renderMetaAction(
 			void action.set(ctx, checkboxEl.checked);
 		});
 	} else if (action.kind === "link") {
+		controlEl.createSpan({
+			cls: "gg-note-context-panel-control-label",
+			text: action.label,
+		});
 		const value = action.get(ctx);
 		const values: string[] = Array.isArray(value)
 			? value.map(String)

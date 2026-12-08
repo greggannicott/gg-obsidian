@@ -93,6 +93,8 @@ import { markNoteAsConsumed } from "./commands/mark-note-as-consumed";
 import { showAddToRotation } from "./commands/add-to-rotation";
 import { openMusicRelease } from "./commands/open-music-release";
 import { openMusicReleaseFromListeningBacklog } from "./commands/open-music-release-from-listening-backlog";
+import { openMusicReleaseInRotation } from "./commands/open-music-release-in-rotation";
+import { openMusicReleaseByLastListenDate } from "./commands/open-music-release-by-last-listen-date";
 import { openRecentListen } from "./commands/open-recent-listen";
 import { openMovie } from "./commands/open-movie";
 import { openArtist } from "./commands/open-artist";
@@ -631,6 +633,18 @@ export default class ConductorObsidian extends Plugin {
 			id: "open-music-release-from-listening-backlog",
 			name: "Open Music Release from Listening Backlog",
 			callback: () => void openMusicReleaseFromListeningBacklog(this.app),
+		});
+
+		this.addCommand({
+			id: "open-album-in-rotation",
+			name: "Open Album In Rotation",
+			callback: () => void openMusicReleaseInRotation(this.app),
+		});
+
+		this.addCommand({
+			id: "open-music-sorted-by-last-listened-date",
+			name: "Open Music Sorted By Last Listened Date",
+			callback: () => void openMusicReleaseByLastListenDate(this.app),
 		});
 
 		this.addCommand({

@@ -309,6 +309,52 @@ export function getMusicReleasesInRotation(app: App): TFile[] {
 	return getMusicReleases(app).filter((file) => getReleaseInRotation(app, file));
 }
 
+// The most recent listen date-time recorded for a release (newest first
+// among its listen notes), or null when it has never been listened to.
+export function getReleaseLastListenDate(app: App, release: TFile): string | null {
+	const dates = getListenDatesForRelease(app, release.basename);
+	return dates.length > 0 ? dates[0] : null;
+}
+
+// Music releases that have at least one recorded listen, sorted by their
+// most recent listen date (newest first).
+export function getMusicReleasesSortedByLastListenDate(app: App): TFile[] {
+	return getMusicReleases(app)
+		.map((release) => ({
+			release,
+			date: getReleaseLastListenDate(app, release),
+		}))
+		.filter((entry): entry is { release: TFile; date: string } =>
+			entry.date !== null,
+		)
+		.sort((a, b) => b.date.localeCompare(a.date))
+		.map((entry) => entry.release);
+}
+
+// Grouping of releases under a header per calendar day of their last listen.
+export function getReleaseLastListenDayGrouping(
+	app: App,
+): ConductorSelectorGrouping<TFile> {
+	return {
+		id: "day",
+		label: "Group by Day",
+		buildGroups: (releases) => {
+			const buckets = new Map<string, TFile[]>();
+			for (const release of releases) {
+				const date = getReleaseLastListenDate(app, release);
+				const day = date ? date.slice(0, 10) : null;
+				if (!day) continue;
+				if (!buckets.has(day)) buckets.set(day, []);
+				buckets.get(day)!.push(release);
+			}
+			return [...buckets.entries()].map(([day, items]) => ({
+				header: formatListenDayHeader(day),
+				items,
+			}));
+		},
+	};
+}
+
 // Listen notes (from the listen note's "notes" frontmatter), if present.
 export function getListenNotes(app: App, file: TFile): string | null {
 	const notes =

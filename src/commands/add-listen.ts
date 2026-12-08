@@ -8,6 +8,7 @@ import {
 	sanitizeFileName,
 } from "src/utilities";
 import { showMusicReleasePicker } from "../choose-music-release-modal";
+import { getReasonLinkableNotes } from "./add-to-backlog";
 import {
 	getFormats,
 	getListenDatesForRelease,
@@ -137,6 +138,35 @@ export const addListen = async (app: App, file: TFile): Promise<void> => {
 	// "To Listen" items to "Listened" and empties the candidate set.
 	const backlogReason = getLatestBacklogReasonForRelease(app, file.basename);
 
+	const selectedReasonLinks = await ConductorSelectorModal.showMulti(app, {
+		items: getReasonLinkableNotes(app),
+		placeholder: "Link notes as a reason... (optional)",
+		getText: (item) => item.basename,
+		getSubtext: (item) => item.path,
+		allowEmptySelection: true,
+	});
+
+	// Inherit reason-links from the backlog item that supplied the reason.
+	const inheritedReasonLinkNames: string[] = [];
+	if (backlogReason?.source) {
+		const raw =
+			app.metadataCache.getFileCache(backlogReason.source)?.frontmatter?.[
+				"reason-links"
+			];
+		const arr = Array.isArray(raw) ? raw : raw ? [raw] : [];
+		for (const entry of arr) {
+			const name = String(entry).replace(/^\\[\\[|\\]\\]$/g, "").trim();
+			if (name) inheritedReasonLinkNames.push(name);
+		}
+	}
+
+	const reasonLinkNames = [
+		...new Set([
+			...selectedReasonLinks.map((f) => f.basename),
+			...inheritedReasonLinkNames,
+		]),
+	];
+
 	const { value, cancelled } = await TextInputModal.show(app, {
 		title: backlogReason
 			? `Notes (from ${backlogReason.source.basename})`
@@ -167,6 +197,10 @@ export const addListen = async (app: App, file: TFile): Promise<void> => {
 		fm["rating-before"] = typeof rating === "number" ? rating : null;
 		fm["days-since-last-listen"] = daysSinceLastListen;
 		fm["notes"] = trimmedNotes.length > 0 ? trimmedNotes : null;
+		fm["reason-links"] =
+			reasonLinkNames.length > 0
+				? reasonLinkNames.map((name) => `[[${name}]]`)
+				: null;
 		fm["backlog-listens"] =
 			markedItems.length > 0
 				? markedItems.map((item) => `[[${item.basename}]]`)

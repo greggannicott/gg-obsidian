@@ -115,7 +115,7 @@ const REASON_LINK_EXCLUDED_PREFIXES = [
 ];
 
 // Notes that may be linked as a "reason" for wanting to listen, sorted by name.
-function getReasonLinkableNotes(app: App): TFile[] {
+export function getReasonLinkableNotes(app: App): TFile[] {
 	return app.vault
 		.getMarkdownFiles()
 		.filter(

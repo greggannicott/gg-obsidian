@@ -4,6 +4,7 @@ import { addTag, copyToClipboard, fileHasTag, isFileCategory, isFileType } from 
 import {
 	getRateableRelease,
 	getReleaseInRotation,
+	getReleaseListenCount,
 	getReleaseSummary,
 } from "../../music-release";
 import { isGrowing, toggleGrowing } from "../../commands/growing";
@@ -51,6 +52,18 @@ const musicReleaseActions: (CommandNoteAction | ToggleNoteAction | LinkNoteActio
 			if (value == null) return null;
 			if (Array.isArray(value)) return value.map(String);
 			return String(value);
+		},
+	},
+	{
+		id: "listens",
+		label: "Listens",
+		kind: "link",
+		surfaces: ["panel"],
+		panelPlacement: "meta",
+		order: 3,
+		get: (ctx) => {
+			const count = getReleaseListenCount(ctx.app, ctx.target);
+			return count == null ? null : String(count);
 		},
 	},
 	{
@@ -158,7 +171,7 @@ const musicReleaseActions: (CommandNoteAction | ToggleNoteAction | LinkNoteActio
 		id: "growing",
 		label: "Grower",
 		kind: "toggle",
-		order: 3,
+		order: 4,
 		placement: { kind: "group", name: "Music" },
 		section: "rotation",
 		resolveTarget: (app, file) => getRateableRelease(app, file),
@@ -173,7 +186,7 @@ const musicReleaseActions: (CommandNoteAction | ToggleNoteAction | LinkNoteActio
 		id: "for-focusing",
 		label: "For Focusing",
 		kind: "toggle",
-		order: 4,
+		order: 5,
 		placement: { kind: "group", name: "Music" },
 		section: "focus",
 		resolveTarget: (app, file) =>

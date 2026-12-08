@@ -33,6 +33,8 @@ export const taskActions: (ChoiceNoteAction | CommandNoteAction | LinkNoteAction
 		clearable: false,
 		menuSeparatorIndex: outstandingTaskTypes.length - 1,
 		panelPlacement: "header",
+		placement: { kind: "group", name: "Task" },
+		order: 0,
 		surfaces: ["menu", "panel"],
 		options: TASK_STATUSES.map((status) => ({
 			value: status,
@@ -54,6 +56,8 @@ export const taskActions: (ChoiceNoteAction | CommandNoteAction | LinkNoteAction
 		kind: "choice",
 		clearable: false,
 		panelPlacement: "header",
+		placement: { kind: "group", name: "Task" },
+		order: 0,
 		surfaces: ["menu", "panel"],
 		options: TASK_PRIORITIES.map((priority) => ({
 			value: priority,
@@ -89,8 +93,9 @@ export const taskActions: (ChoiceNoteAction | CommandNoteAction | LinkNoteAction
 		kind: "choice",
 		clearable: false,
 		panelPlacement: "meta",
-		surfaces: ["menu", "panel"],
+		placement: { kind: "group", name: "Task" },
 		order: 1,
+		surfaces: ["menu", "panel"],
 		options: TASK_SIZES.map((size) => ({
 			value: size,
 			label: getSizeDisplay(size),
@@ -107,6 +112,8 @@ export const taskActions: (ChoiceNoteAction | CommandNoteAction | LinkNoteAction
 		id: "assign-epic",
 		label: "Assign Epic",
 		kind: "command",
+		placement: { kind: "group", name: "Task" },
+		order: 2,
 		surfaces: ["menu"],
 		run: (ctx) => {
 			void assignEpicToTask(ctx.app, ctx.target);
@@ -116,6 +123,8 @@ export const taskActions: (ChoiceNoteAction | CommandNoteAction | LinkNoteAction
 		id: "assign-task-group",
 		label: "Assign Task Group",
 		kind: "command",
+		placement: { kind: "group", name: "Task" },
+		order: 2,
 		surfaces: ["menu"],
 		run: (ctx) => {
 			void assignTaskGroupToTask(ctx.app, ctx.target);
@@ -125,6 +134,8 @@ export const taskActions: (ChoiceNoteAction | CommandNoteAction | LinkNoteAction
 		id: "touch-task",
 		label: "Touch Task",
 		kind: "command",
+		placement: { kind: "group", name: "Task" },
+		order: 2,
 		surfaces: ["menu"],
 		run: (ctx) => {
 			void touchTaskFiles(ctx.app, [ctx.target]);

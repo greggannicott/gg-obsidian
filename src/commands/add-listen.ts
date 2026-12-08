@@ -18,6 +18,9 @@ import {
 	getReleaseTitle,
 } from "src/music-release";
 import {
+	BacklogItemStatus,
+	getBacklogItemStatus,
+	getBacklogItemsForRelease,
 	getBacklogItemReleaseName,
 	getLatestBacklogReasonForRelease,
 	markBacklogItemsListened,
@@ -138,27 +141,40 @@ export const addListen = async (app: App, file: TFile): Promise<void> => {
 	// "To Listen" items to "Listened" and empties the candidate set.
 	const backlogReason = getLatestBacklogReasonForRelease(app, file.basename);
 
-	const selectedReasonLinks = await ConductorSelectorModal.showMulti(app, {
-		items: getReasonLinkableNotes(app),
-		placeholder: "Link notes as a reason... (optional)",
-		getText: (item) => item.basename,
-		getSubtext: (item) => item.path,
-		allowEmptySelection: true,
-	});
-
-	// Inherit reason-links from the backlog item that supplied the reason.
+	// Inherit reason-links from backlog items for this release (prefer
+	// unresolved "To Listen" items; fall back to all if none).
 	const inheritedReasonLinkNames: string[] = [];
-	if (backlogReason?.source) {
+	const backlogItemsForRelease = getBacklogItemsForRelease(app, file.basename);
+	const candidateItems = backlogItemsForRelease.filter(
+		(item) => getBacklogItemStatus(app, item) === BacklogItemStatus.ToListen,
+	);
+	const sourceItems =
+		candidateItems.length > 0 ? candidateItems : backlogItemsForRelease;
+	for (const item of sourceItems) {
 		const raw =
-			app.metadataCache.getFileCache(backlogReason.source)?.frontmatter?.[
-				"reason-links"
-			];
+			app.metadataCache.getFileCache(item)?.frontmatter?.["reason-links"];
 		const arr = Array.isArray(raw) ? raw : raw ? [raw] : [];
 		for (const entry of arr) {
 			const name = String(entry).replace(/^\\[\\[|\\]\\]$/g, "").trim();
 			if (name) inheritedReasonLinkNames.push(name);
 		}
 	}
+	const inheritedSet = new Set(inheritedReasonLinkNames);
+
+	const reasonLinkableNotes = getReasonLinkableNotes(app).sort((a, b) => {
+		const aInherited = inheritedSet.has(a.basename) ? 0 : 1;
+		const bInherited = inheritedSet.has(b.basename) ? 0 : 1;
+		if (aInherited !== bInherited) return aInherited - bInherited;
+		return a.basename.localeCompare(b.basename);
+	});
+
+	const selectedReasonLinks = await ConductorSelectorModal.showMulti(app, {
+		items: reasonLinkableNotes,
+		placeholder: "Link notes as a reason... (optional)",
+		getText: (item) => item.basename,
+		getSubtext: (item) => item.path,
+		allowEmptySelection: true,
+	});
 
 	const reasonLinkNames = [
 		...new Set([

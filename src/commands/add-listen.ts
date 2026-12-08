@@ -155,7 +155,7 @@ export const addListen = async (app: App, file: TFile): Promise<void> => {
 			app.metadataCache.getFileCache(item)?.frontmatter?.["reason-links"];
 		const arr = Array.isArray(raw) ? raw : raw ? [raw] : [];
 		for (const entry of arr) {
-			const name = String(entry).replace(/^\\[\\[|\\]\\]$/g, "").trim();
+			const name = String(entry).replace(/^\[\[|\]\]$/g, "").trim();
 			if (name) inheritedReasonLinkNames.push(name);
 		}
 	}

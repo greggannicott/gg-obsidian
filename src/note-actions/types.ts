@@ -63,6 +63,8 @@ export interface CommandNoteAction extends NoteActionBase {
 export interface ChoiceOption {
 	value: string | number;
 	label: string;
+	/** Optional glyph (emoji or lucide icon name) for this option. */
+	icon?: string;
 }
 
 export interface ChoiceNoteAction extends NoteActionBase {
@@ -70,6 +72,8 @@ export interface ChoiceNoteAction extends NoteActionBase {
 	options: ChoiceOption[];
 	clearable?: boolean;
 	clearLabel?: string;
+	/** Optional index in `options` after which a separator is inserted in the menu submenu. */
+	menuSeparatorIndex?: number;
 	get: (ctx: NoteActionContext) => string | number | null;
 	set: (ctx: NoteActionContext, value: string | number | null) => void | Promise<void>;
 }

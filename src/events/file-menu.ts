@@ -113,7 +113,10 @@ function renderMenuAction(
 		if (action.icon) item.setIcon(action.icon);
 		const submenu = item.setSubmenu();
 		const current = action.get(ctx);
-		for (const opt of action.options) {
+		action.options.forEach((opt, index) => {
+			if (action.menuSeparatorIndex !== undefined && index === action.menuSeparatorIndex + 1) {
+				submenu.addSeparator();
+			}
 			submenu.addItem((subItem: any) => {
 				subItem.setTitle(opt.label);
 				subItem.setChecked(current === opt.value);
@@ -121,7 +124,7 @@ function renderMenuAction(
 					void action.set(ctx, opt.value);
 				});
 			});
-		}
+		});
 		if (action.clearable !== false) {
 			submenu.addSeparator();
 			submenu.addItem((subItem: any) => {
@@ -172,82 +175,6 @@ export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
 			musicSubmenu.addSeparator();
 			musicLastSeparatorAt = musicItemCount;
 		};
-
-		if (isTask) {
-			const task = getTask(app, file.path);
-
-			menu.addItem((item) => {
-				item.setTitle("Set Status");
-				const submenu = (item as any).setSubmenu();
-				TASK_STATUSES.forEach((status, index) => {
-					if (index === outstandingTaskTypes.length) {
-						submenu.addSeparator();
-					}
-					submenu.addItem((subItem: any) => {
-						subItem.setTitle(getStatusDisplay(status));
-						if (task && task.status === status) {
-							subItem.setChecked(true);
-						}
-						subItem.onClick(() => {
-							setTaskStatus(app, file, status);
-						});
-					});
-				});
-			});
-
-			menu.addItem((item) => {
-				item.setTitle("Set Priority");
-				const submenu = (item as any).setSubmenu();
-				for (const priority of TASK_PRIORITIES) {
-					submenu.addItem((subItem: any) => {
-						subItem.setTitle(getPriorityDisplay(priority));
-						if (task && task.priority === priority) {
-							subItem.setChecked(true);
-						}
-						subItem.onClick(() => {
-							setTaskPriority(app, file, priority);
-						});
-					});
-				}
-			});
-
-			menu.addItem((item) => {
-				item.setTitle("Set Size");
-				const submenu = (item as any).setSubmenu();
-				for (const size of TASK_SIZES) {
-					submenu.addItem((subItem: any) => {
-						subItem.setTitle(getSizeDisplay(size));
-						if (task && task.size === size) {
-							subItem.setChecked(true);
-						}
-						subItem.onClick(() => {
-							setTaskSize(app, file, size);
-						});
-					});
-				}
-			});
-
-			menu.addItem((item) => {
-				item.setTitle("Assign Epic");
-				item.onClick(() => {
-					void assignEpicToTask(app, file);
-				});
-			});
-
-			menu.addItem((item) => {
-				item.setTitle("Assign Task Group");
-				item.onClick(() => {
-					void assignTaskGroupToTask(app, file);
-				});
-			});
-
-			menu.addItem((item) => {
-				item.setTitle("Touch Task");
-				item.onClick(() => {
-					void touchTaskFiles(app, [file]);
-				});
-			});
-		}
 
 		if (isProject) {
 			const project = getProjectFromFile(app, file);

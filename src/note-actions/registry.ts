@@ -5,6 +5,7 @@ import type { NoteAction } from "./types";
 import { resolveActionContext } from "./types";
 import { ratingAction } from "./definitions/rating";
 import { musicReleaseActions } from "./definitions/music-release";
+import { taskActions } from "./definitions/task";
 
 /**
  * Actions that apply to every (non-template) markdown note. Registered once
@@ -18,6 +19,7 @@ const GLOBAL_ACTIONS: NoteAction[] = [ratingAction];
  */
 const CATEGORY_ACTIONS: Record<string, NoteAction[]> = {
 	"Music Release": musicReleaseActions,
+	Task: taskActions,
 };
 
 export function getNoteActionsForFile(app: App, file: TFile): NoteAction[] {

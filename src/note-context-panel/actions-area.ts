@@ -94,17 +94,30 @@ function renderHeaderAction(
 			void action.set(ctx, !action.get(ctx));
 		});
 	} else if (action.kind === "choice") {
+		const current = action.get(ctx);
+		const selectedOption = action.options.find((o) => o.value === current);
+		const icon = selectedOption?.icon ?? action.icon;
+		if (icon) {
+			const iconEl = btnEl.createSpan({
+				cls: "gg-note-context-panel-action-icon",
+			});
+			if (/^[a-z0-9-]+$/.test(icon)) {
+				setIcon(iconEl, icon);
+			} else {
+				iconEl.setText(icon);
+			}
+		}
+		setTooltip(btnEl, `${action.label}: ${selectedOption?.label ?? current ?? "-"}`);
 		btnEl.addEventListener("click", () => {
 			void (async () => {
 				const items: { value: string | number | null; label: string }[] = [...action.options];
 				if (action.clearable !== false) {
 					items.push({ value: null, label: action.clearLabel ?? "Clear" });
 				}
-				const current = action.get(ctx);
 				const choice = await ConductorSelectorModal.show(ctx.app, {
 					items,
 					placeholder: `Set ${action.label.toLowerCase()}...`,
-					getText: (item: any) => item?.label ?? "",
+					getText: (item: any) => (item?.icon ? `${item.icon} ${item.label}` : (item?.label ?? "")),
 					initialSelectedItem: items.find((i) => i.value === current) ?? null,
 				});
 				if (choice === null) return;

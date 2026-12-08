@@ -168,19 +168,21 @@ export const addListen = async (app: App, file: TFile): Promise<void> => {
 		return a.basename.localeCompare(b.basename);
 	});
 
+	const inheritedFiles = reasonLinkableNotes.filter((file) =>
+		inheritedSet.has(file.basename),
+	);
+
 	const selectedReasonLinks = await ConductorSelectorModal.showMulti(app, {
 		items: reasonLinkableNotes,
 		placeholder: "Link notes as a reason... (optional)",
 		getText: (item) => item.basename,
 		getSubtext: (item) => item.path,
 		allowEmptySelection: true,
+		initialSelection: inheritedFiles,
 	});
 
 	const reasonLinkNames = [
-		...new Set([
-			...selectedReasonLinks.map((f) => f.basename),
-			...inheritedReasonLinkNames,
-		]),
+		...new Set(selectedReasonLinks.map((f) => f.basename)),
 	];
 
 	const { value, cancelled } = await TextInputModal.show(app, {

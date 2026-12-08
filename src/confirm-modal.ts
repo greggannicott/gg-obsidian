@@ -11,6 +11,7 @@ export type ConfirmModalOptions = {
 
 export class ConfirmModal extends Modal {
 	private resolve: ((confirmed: boolean) => void) | null = null;
+	private confirmButtonEl: HTMLButtonElement | null = null;
 
 	constructor(app: App, private options: ConfirmModalOptions) {
 		super(app);
@@ -34,6 +35,7 @@ export class ConfirmModal extends Modal {
 		if (options.confirmIsDefault) {
 			confirmButton.setCta();
 		}
+		this.confirmButtonEl = confirmButton.buttonEl;
 	}
 
 	onClose(): void {
@@ -59,6 +61,9 @@ export class ConfirmModal extends Modal {
 			setTimeout(() => {
 				modal.resolve = resolve;
 				modal.open();
+				if (modal.options.confirmIsDefault && modal.confirmButtonEl) {
+					modal.confirmButtonEl.focus();
+				}
 			}, 60);
 		});
 	}

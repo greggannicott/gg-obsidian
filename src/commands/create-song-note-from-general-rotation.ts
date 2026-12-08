@@ -92,7 +92,7 @@ export const openGeneralRotationPlaylistNote = async (
 		items: [],
 		loadItems: async () =>
 			(await getPlaylist(GENERAL_ROTATION_PLAYLIST_ID)).tracks,
-		loadingText: "Opening General Rotation Playlist…",
+		loadingText: "Loading General Rotation Playlist…",
 		placeholder: "General Rotation",
 		emptyText: "No tracks in this playlist",
 		getText: (track) => track.name,

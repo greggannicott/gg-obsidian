@@ -71,6 +71,7 @@ function renderHeaderAction(
 	ctx: NoteActionContext,
 	action: NoteAction,
 ): void {
+	if (action.kind === "link") return;
 	const btnEl = container.createEl("button", {
 		cls: "gg-note-context-panel-header-action gg-note-context-panel-action--header",
 	});
@@ -169,6 +170,43 @@ function renderMetaAction(
 			checkboxEl.checked = !checkboxEl.checked;
 			void action.set(ctx, checkboxEl.checked);
 		});
+	} else if (action.kind === "link") {
+		const value = action.get(ctx);
+		const values: string[] = Array.isArray(value)
+			? value.map(String)
+			: value == null
+				? []
+				: [String(value)];
+		if (values.length === 0) {
+			controlEl.createSpan({
+				cls: "gg-note-context-panel-control-value is-empty",
+				text: "-",
+			});
+		} else {
+			const valueEl = controlEl.createSpan({
+				cls: "gg-note-context-panel-control-value",
+			});
+			values.forEach((raw, idx) => {
+				if (idx > 0) valueEl.appendText(", ");
+				const targetName = raw.replace(/^\[\[|\]\]$/g, "").split("|")[0].trim();
+				const isLink = /^\[\[/.test(raw.trim());
+				const target = isLink
+					? ctx.app.metadataCache.getFirstLinkpathDest(targetName, ctx.file.path)
+					: null;
+				if (isLink && target) {
+					const linkEl = valueEl.createEl("a", {
+						cls: "internal-link",
+						text: targetName,
+					});
+					linkEl.addEventListener("click", (evt) => {
+						evt.preventDefault();
+						void ctx.app.workspace.openLinkText(target.path, ctx.file.path, evt.ctrlKey || evt.metaKey);
+					});
+				} else {
+					valueEl.appendText(isLink ? targetName : raw);
+				}
+			});
+		}
 	} else if (action.kind === "command") {
 		const btnEl = controlEl.createEl("button", {
 			cls: "gg-note-context-panel-control-value",

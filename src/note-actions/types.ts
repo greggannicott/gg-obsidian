@@ -17,7 +17,7 @@ export type NoteActionPlacement =
 export interface NoteActionBase {
 	id: string;
 	label: string;
-	kind: "toggle" | "command" | "choice";
+	kind: "toggle" | "command" | "choice" | "link";
 	/** Surfaces this action renders on. Defaults to both. */
 	surfaces?: NoteActionSurface[];
 	/** Where it appears in the file menu. Defaults to top-level. */
@@ -72,7 +72,12 @@ export interface ChoiceNoteAction extends NoteActionBase {
 	set: (ctx: NoteActionContext, value: string | number | null) => void | Promise<void>;
 }
 
-export type NoteAction = ToggleNoteAction | CommandNoteAction | ChoiceNoteAction;
+export interface LinkNoteAction extends NoteActionBase {
+	kind: "link";
+	get: (ctx: NoteActionContext) => string | string[] | null;
+}
+
+export type NoteAction = ToggleNoteAction | CommandNoteAction | ChoiceNoteAction | LinkNoteAction;
 
 export const DEFAULT_SURFACES: NoteActionSurface[] = ["menu", "panel"];
 

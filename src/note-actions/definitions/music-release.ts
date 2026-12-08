@@ -20,9 +20,37 @@ import {
 	setBacklogItemStatus,
 } from "../../backlog";
 import { getReleaseFile } from "../../music-release";
-import type { CommandNoteAction, ToggleNoteAction } from "../types";
+import type { CommandNoteAction, LinkNoteAction, ToggleNoteAction } from "../types";
 
-const musicReleaseActions: (CommandNoteAction | ToggleNoteAction)[] = [
+const musicReleaseActions: (CommandNoteAction | ToggleNoteAction | LinkNoteAction)[] = [
+	{
+		id: "artists",
+		label: "Artists",
+		kind: "link",
+		surfaces: ["panel"],
+		panelPlacement: "meta",
+		get: (ctx) => {
+			const fm = ctx.app.metadataCache.getFileCache(ctx.target)?.frontmatter;
+			const value = fm?.artists;
+			if (value == null) return null;
+			if (Array.isArray(value)) return value.map(String);
+			return String(value);
+		},
+	},
+	{
+		id: "year",
+		label: "Year",
+		kind: "link",
+		surfaces: ["panel"],
+		panelPlacement: "meta",
+		get: (ctx) => {
+			const fm = ctx.app.metadataCache.getFileCache(ctx.target)?.frontmatter;
+			const value = fm?.year;
+			if (value == null) return null;
+			if (Array.isArray(value)) return value.map(String);
+			return String(value);
+		},
+	},
 	{
 		id: "add-to-listening-backlog",
 		label: "Add to Listening Backlog",

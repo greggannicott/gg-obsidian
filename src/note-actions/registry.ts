@@ -21,12 +21,15 @@ const CATEGORY_ACTIONS: Record<string, NoteAction[]> = {
 };
 
 export function getNoteActionsForFile(app: App, file: TFile): NoteAction[] {
-	const candidates: NoteAction[] = [...GLOBAL_ACTIONS];
+	// Category actions first so category-specific metadata (e.g. Artists, Year)
+	// renders before global ones (e.g. Rating).
+	const candidates: NoteAction[] = [];
 	for (const [category, actions] of Object.entries(CATEGORY_ACTIONS)) {
 		if (isFileCategory(app, file, category)) {
 			candidates.push(...actions);
 		}
 	}
+	candidates.push(...GLOBAL_ACTIONS);
 
 	const result: NoteAction[] = [];
 	const seen = new Set<string>();

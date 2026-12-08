@@ -82,6 +82,7 @@ function renderMenuAction(
 	action: NoteAction,
 	ctx: NoteActionContext,
 ): void {
+	if (action.kind === "link") return;
 	if (action.kind === "toggle") {
 		container.addItem((item: any) => {
 			item.setTitle(action.label);
@@ -316,7 +317,9 @@ export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
 		// Note Actions (category-driven). Render grouped actions under their
 		// named submenus first, then top-level actions. Presentation details
 		// (disabled/checked/submenu) are derived from each action's kind.
-		const noteActions = getNoteActionsForFile(app, file);
+		const noteActions = getNoteActionsForFile(app, file).filter((a) =>
+			(a.surfaces && a.surfaces.length > 0 ? a.surfaces : ["menu", "panel"]).includes("menu"),
+		);
 
 		// Grouped actions -> submenus (e.g. "Music").
 		const grouped = new Map<string, typeof noteActions>();

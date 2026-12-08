@@ -83,6 +83,7 @@ Kinds (each kind's menu + panel rendering is fixed; change it once and every act
 | `toggle` | Checkmarked menu item | Checkbox (label + checkbox) | `get(ctx)`, `set(ctx, next)` |
 | `command` | Menu item (disabled when `enabled` is false) | Button | `run(ctx)`, optional `enabled(ctx)` |
 | `choice` | Submenu with checked current option + "Clear" (when clearable) | Button showing current value; opens a picker | `options`, `get(ctx)`, `set(ctx, value \| null)` |
+| `link` | (none — panel-only by default) | Label + text or clickable wikilink(s) | `get(ctx) => string \| string[] \| null` |
 
 Declaration shape (TS), e.g. in `src/note-actions/definitions/<domain>.ts`:
 
@@ -110,6 +111,7 @@ How to request a new feature (recipes):
 - "Add a toggle to <Category> for frontmatter `<prop>`": add a `toggle` Note Action to that category's list, with `resolveTarget` returning the note when applicable, `get` reading `frontmatter.<prop>`, `set` writing it. It will appear as a checked menu item and a panel checkbox automatically.
 - "Add a button to <Category> that runs <command>": add a `command` Note Action with `run`. It appears as a menu item and a panel button.
 - "Add a choice to <Category> for `<prop>` with options X/Y/Z": add a `choice` Note Action with `options`, `get`, `set`. It appears as a submenu and a panel choice control.
+- "Add a link/metadata display to <Category> for `<prop>`": add a `link` Note Action with `get` returning a string or string array (wikilinks become clickable). Use `surfaces: ["panel"]` and `panelPlacement: "meta"`. Renders as label + text/link(s) in the metadata row.
 - To change how a kind renders everywhere, edit the kind's renderer in the file menu (`renderMenuAction`) and/or the panel (`renderPanelAction` in `src/note-context-panel/actions-area.ts`).
 
 Notes:

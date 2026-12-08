@@ -779,6 +779,26 @@ a.gg-note-context-panel-control-value {
 	color: var(--link-color);
 }
 
+/* Non-interactive metadata text (e.g. link values rendered as plain text):
+   no pointer cursor or hover affordance. */
+.gg-note-context-panel-control-value-text {
+	color: var(--text-normal);
+	cursor: default;
+}
+
+.gg-note-context-panel-control-value-text.is-empty {
+	color: var(--text-faint);
+}
+
+.gg-note-context-panel-control-value-text a.internal-link {
+	color: var(--link-color);
+	cursor: pointer;
+}
+
+.gg-note-context-panel-control-value-text a.internal-link:hover {
+	text-decoration: underline;
+}
+
 /* Toggle checkboxes in the metadata row: align vertically with the label. */
 .gg-note-context-panel-control input[type="checkbox"] {
 	margin: 0;

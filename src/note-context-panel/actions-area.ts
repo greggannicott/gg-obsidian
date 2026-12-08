@@ -196,12 +196,12 @@ function renderMetaAction(
 				: [String(value)];
 		if (values.length === 0) {
 			controlEl.createSpan({
-				cls: "gg-note-context-panel-control-value is-empty",
+				cls: "gg-note-context-panel-control-value-text is-empty",
 				text: "-",
 			});
 		} else {
 			const valueEl = controlEl.createSpan({
-				cls: "gg-note-context-panel-control-value",
+				cls: "gg-note-context-panel-control-value-text",
 			});
 			values.forEach((raw, idx) => {
 				if (idx > 0) valueEl.appendText(", ");

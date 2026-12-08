@@ -68,12 +68,6 @@ export function createNoteContextPanel(
 				control.render(controlsEl, context);
 			});
 		}
-		if (definition.controls?.length && metaActionCount > 0) {
-			controlsEl.createSpan({
-				cls: "gg-note-context-panel-control-separator",
-				text: "·",
-			});
-		}
 		renderMetaNoteActions(controlsEl, context);
 	}
 

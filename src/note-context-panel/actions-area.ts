@@ -59,6 +59,13 @@ export function renderMetaNoteActions(
 	for (const action of actions) {
 		const ctx = resolveActionContext(context.app, context.file, action);
 		if (!ctx) continue;
+		// Add a dot separator if there's already content in the row.
+		if (container.childElementCount > 0) {
+			container.createSpan({
+				cls: "gg-note-context-panel-control-separator",
+				text: "·",
+			});
+		}
 		renderMetaAction(container, ctx, action);
 		rendered = true;
 	}

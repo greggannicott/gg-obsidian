@@ -40,6 +40,7 @@ export function getNoteActionsForFile(app: App, file: TFile): NoteAction[] {
 		seen.add(action.id);
 		result.push(action);
 	}
+	result.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 	return result;
 }
 

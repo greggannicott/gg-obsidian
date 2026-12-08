@@ -24,6 +24,8 @@ export interface NoteActionBase {
 	placement?: NoteActionPlacement;
 	/** Optional section within a group; a separator is inserted when it changes. */
 	section?: string;
+	/** Display order within a surface zone (lower first). Defaults to 0. */
+	order?: number;
 	icon?: string;
 	/**
 	 * When true, the panel renders the icon instead of the text label

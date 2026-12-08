@@ -29,6 +29,7 @@ const musicReleaseActions: (CommandNoteAction | ToggleNoteAction | LinkNoteActio
 		kind: "link",
 		surfaces: ["panel"],
 		panelPlacement: "meta",
+		order: 0,
 		get: (ctx) => {
 			const fm = ctx.app.metadataCache.getFileCache(ctx.target)?.frontmatter;
 			const value = fm?.artists;
@@ -43,6 +44,7 @@ const musicReleaseActions: (CommandNoteAction | ToggleNoteAction | LinkNoteActio
 		kind: "link",
 		surfaces: ["panel"],
 		panelPlacement: "meta",
+		order: 1,
 		get: (ctx) => {
 			const fm = ctx.app.metadataCache.getFileCache(ctx.target)?.frontmatter;
 			const value = fm?.year;
@@ -156,6 +158,7 @@ const musicReleaseActions: (CommandNoteAction | ToggleNoteAction | LinkNoteActio
 		id: "growing",
 		label: "Grower",
 		kind: "toggle",
+		order: 3,
 		placement: { kind: "group", name: "Music" },
 		section: "rotation",
 		resolveTarget: (app, file) => getRateableRelease(app, file),
@@ -170,6 +173,7 @@ const musicReleaseActions: (CommandNoteAction | ToggleNoteAction | LinkNoteActio
 		id: "for-focusing",
 		label: "For Focusing",
 		kind: "toggle",
+		order: 4,
 		placement: { kind: "group", name: "Music" },
 		section: "focus",
 		resolveTarget: (app, file) =>

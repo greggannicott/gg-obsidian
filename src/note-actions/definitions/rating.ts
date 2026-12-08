@@ -6,8 +6,9 @@ import type { ChoiceNoteAction } from "../types";
 
 export const ratingAction: ChoiceNoteAction = {
 	id: "rating",
-	label: "Rate",
+	label: "Rating",
 	kind: "choice",
+	order: 2,
 	clearable: true,
 	clearLabel: "Clear",
 	resolveTarget: (app: App, file: TFile) => {

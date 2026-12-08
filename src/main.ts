@@ -84,6 +84,10 @@ import {
 	setForFocusingToTrue,
 	toggleForFocusing,
 } from "./commands/for-focusing";
+import {
+	setGrowingToTrue,
+	toggleGrowing,
+} from "./commands/growing";
 import { chooseRandomMusicReleaseForHyperfocus } from "./commands/choose-random-music-release-for-hyperfocus";
 import { markNoteAsConsumed } from "./commands/mark-note-as-consumed";
 import { showAddToRotation } from "./commands/add-to-rotation";
@@ -93,7 +97,7 @@ import { openRecentListen } from "./commands/open-recent-listen";
 import { openMovie } from "./commands/open-movie";
 import { openArtist } from "./commands/open-artist";
 import { copyArtistAndReleaseName } from "./commands/copy-artist-and-release-name";
-import { isActiveFileMusicRelease } from "./music-release";
+import { isActiveFileMusicRelease, getRateableRelease } from "./music-release";
 import { hasUnresolvedBacklogItems, markBacklogItemsSkipped } from "./backlog";
 import {
 	isTaskImpedeable,
@@ -569,6 +573,20 @@ export default class ConductorObsidian extends Plugin {
 			"Set 'For Focusing' to True",
 			() => isActiveFileMusicRelease(this.app),
 			() => void setForFocusingToTrue(this.app),
+		);
+
+		this.addCheckedCommand(
+			"toggle-grower",
+			"Toggle 'Grower'",
+			() => !!getRateableRelease(this.app, this.app.workspace.activeEditor?.file as any),
+			() => void toggleGrowing(this.app),
+		);
+
+		this.addCheckedCommand(
+			"set-grower-to-true",
+			"Set 'Grower' to True",
+			() => !!getRateableRelease(this.app, this.app.workspace.activeEditor?.file as any),
+			() => void setGrowingToTrue(this.app),
 		);
 
 		this.addCommand({

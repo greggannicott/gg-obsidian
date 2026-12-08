@@ -36,6 +36,7 @@ import {
 	rateRelease,
 } from "../commands/rate-release";
 import { showRemoveFromRotation } from "../commands/add-to-rotation";
+import { isGrowing, toggleGrowing } from "../commands/growing";
 import {
 	BacklogItemStatus,
 	hasUnresolvedBacklogItems,
@@ -322,6 +323,14 @@ export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
 				item.setTitle("Add to Rotation");
 				item.onClick(() => {
 					void showRemoveFromRotation(app, rateReleaseTarget);
+				});
+			});
+
+			menu.addItem((item) => {
+				item.setTitle("Grower");
+				item.setChecked(isGrowing(app, rateReleaseTarget));
+				item.onClick(() => {
+					void toggleGrowing(app, rateReleaseTarget);
 				});
 			});
 

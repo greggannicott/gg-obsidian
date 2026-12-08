@@ -1,7 +1,11 @@
 import { App, TFile } from "obsidian";
 
 import { getNoteContextPanelDefinition } from "./registry";
-import { renderNoteActionsArea } from "./actions-area";
+import {
+	getPanelNoteActions,
+	renderHeaderNoteActions,
+	renderMetaNoteActions,
+} from "./actions-area";
 import type { NoteContextPanelContext } from "./types";
 
 export const NOTE_CONTEXT_PANEL_CLASS = "gg-note-context-panel";
@@ -20,42 +24,63 @@ export function createNoteContextPanel(
 	const panelEl = createDiv({ cls: NOTE_CONTEXT_PANEL_CLASS });
 	panelEl.dataset.path = file.path;
 
-	const hasControls = Boolean(definition.controls?.length);
-	const hasRender = Boolean(definition.render);
-	if (!hasControls && !hasRender) {
-		panelEl.addClass("gg-note-context-panel--header-only");
-	}
-
 	const context: NoteContextPanelContext = { app, file };
-	if (definition.header || definition.headerActions?.length) {
+
+	const headerActionCount = getPanelNoteActions(app, file, "header").length;
+	const metaActionCount = getPanelNoteActions(app, file, "meta").length;
+
+	const hasHeader =
+		Boolean(definition.header) ||
+		Boolean(definition.headerActions?.length) ||
+		headerActionCount > 0;
+
+	if (hasHeader) {
 		const headerRowEl = panelEl.createDiv({
 			cls: "gg-note-context-panel-header",
 		});
 		definition.header?.render(headerRowEl, context);
+		const actionsEl = headerRowEl.createDiv({
+			cls: "gg-note-context-panel-header-actions",
+		});
 		if (definition.headerActions?.length) {
-			const actionsEl = headerRowEl.createDiv({
-				cls: "gg-note-context-panel-header-actions",
-			});
 			for (const action of definition.headerActions) {
 				action.render(actionsEl, context);
 			}
 		}
+		renderHeaderNoteActions(actionsEl, context);
 	}
-	if (definition.controls?.length) {
+
+	const hasMeta =
+		Boolean(definition.controls?.length) || metaActionCount > 0;
+
+	if (hasMeta) {
 		const controlsEl = panelEl.createDiv({
 			cls: "gg-note-context-panel-controls",
 		});
-		definition.controls.forEach((control, index) => {
-			if (index > 0) {
-				controlsEl.createSpan({
-					cls: "gg-note-context-panel-control-separator",
-					text: "·",
-				});
-			}
-			control.render(controlsEl, context);
-		});
+		if (definition.controls?.length) {
+			definition.controls.forEach((control, index) => {
+				if (index > 0) {
+					controlsEl.createSpan({
+						cls: "gg-note-context-panel-control-separator",
+						text: "·",
+					});
+				}
+				control.render(controlsEl, context);
+			});
+		}
+		if (definition.controls?.length && metaActionCount > 0) {
+			controlsEl.createSpan({
+				cls: "gg-note-context-panel-control-separator",
+				text: "·",
+			});
+		}
+		renderMetaNoteActions(controlsEl, context);
 	}
-	renderNoteActionsArea(panelEl, context);
+
+	if (!hasHeader && !hasMeta) {
+		panelEl.addClass("gg-note-context-panel--header-only");
+	}
+
 	definition.render?.(panelEl, context);
 	return panelEl;
 }

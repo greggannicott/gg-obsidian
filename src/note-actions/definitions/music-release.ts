@@ -29,6 +29,7 @@ const musicReleaseActions: (CommandNoteAction | ToggleNoteAction)[] = [
 		kind: "command",
 		icon: "list-plus",
 		iconOnly: true,
+		panelPlacement: "header",
 		placement: { kind: "group", name: "Music" },
 		section: "backlog",
 		resolveTarget: (app, file) =>
@@ -43,6 +44,7 @@ const musicReleaseActions: (CommandNoteAction | ToggleNoteAction)[] = [
 		kind: "command",
 		icon: "headphones",
 		iconOnly: true,
+		panelPlacement: "header",
 		placement: { kind: "group", name: "Music" },
 		section: "backlog",
 		resolveTarget: (app, file) => {
@@ -67,6 +69,7 @@ const musicReleaseActions: (CommandNoteAction | ToggleNoteAction)[] = [
 		kind: "command",
 		icon: "copy",
 		iconOnly: true,
+		panelPlacement: "header",
 		placement: { kind: "group", name: "Music" },
 		section: "backlog",
 		resolveTarget: (app, file) =>
@@ -80,6 +83,7 @@ const musicReleaseActions: (CommandNoteAction | ToggleNoteAction)[] = [
 		label: "Mark as Skipped",
 		kind: "command",
 		icon: "skip-forward",
+		panelPlacement: "header",
 		placement: { kind: "group", name: "Music" },
 		section: "backlog",
 		resolveTarget: (app, file) => {
@@ -111,6 +115,7 @@ const musicReleaseActions: (CommandNoteAction | ToggleNoteAction)[] = [
 		kind: "command",
 		icon: "refresh-cw",
 		iconOnly: true,
+		panelPlacement: "header",
 		placement: { kind: "group", name: "Music" },
 		section: "rotation",
 		resolveTarget: (app, file) => getRateableRelease(app, file),
@@ -153,6 +158,7 @@ const musicReleaseActions: (CommandNoteAction | ToggleNoteAction)[] = [
 		label: "Add '#reason-done' Tag",
 		kind: "command",
 		icon: "tag",
+		panelPlacement: "header",
 		placement: { kind: "group", name: "Music" },
 		section: "tags",
 		resolveTarget: (app, file) => {

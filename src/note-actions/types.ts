@@ -31,6 +31,12 @@ export interface NoteActionBase {
 	 */
 	iconOnly?: boolean;
 	/**
+	 * Where the action renders in the note context panel:
+	 *  - "header": top bar, symbol-only (icon + tooltip).
+	 *  - "meta": metadata row, label + actionable value (default).
+	 */
+	panelPlacement?: "header" | "meta";
+	/**
 	 * Resolve the note the action operates on. Return null when the action
 	 * doesn't apply to this note (hides the action entirely).
 	 */

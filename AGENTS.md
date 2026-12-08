@@ -116,5 +116,9 @@ Notes:
 - `resolveTarget` returning `null` hides the action entirely (use for applicability like "only rateable releases").
 - `when` is an additional visibility gate evaluated after target resolution.
 - `enabled` (command only) shows the item disabled rather than hiding it.
-- The universal `rating` action is global and resolves its target per context (rateable release when applicable, otherwise the note itself), so every non-template markdown note gets a top-level "Rate" menu item and a panel choice control.
-- New panel-only areas are not needed: the generic actions area is auto-rendered by `createNoteContextPanel` for any panel (including category-base panels and previously panel-less notes).
+- `panelPlacement` controls where the action renders in the note context panel:
+  - `"header"`: top bar, symbol-only (icon + tooltip, no text label).
+  - `"meta"` (default): metadata row, label + actionable value (controls-style).
+- The note context panel has two zones: a top bar (header, symbol-only actions) and a metadata row below (label + actionable value). Task's status/priority stay in the top bar and Epic in the metadata row; Music actions split accordingly (commands in the top bar, Rating/Grower/For Focus in the metadata row).
+- The universal `rating` action is global/meta and resolves its target per context (rateable release when applicable, otherwise the note itself), so every non-template markdown note gets a top-level "Rate" menu item and a metadata-row choice control.
+- New panel-only areas are not needed: header actions and metadata actions are rendered into the existing header/metadata zones by `createNoteContextPanel`.

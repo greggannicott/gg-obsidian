@@ -868,7 +868,7 @@ a.gg-note-context-panel-control-value {
 
 .gg-note-context-panel-control-value:hover {
 	color: var(--interactive-accent);
-	text-decoration: underline;
+	text-decoration: none;
 }
 
 .gg-note-context-panel-control-value:disabled {

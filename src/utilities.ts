@@ -355,7 +355,8 @@ export function getPriorityDisplay(priority: TaskPriority): string {
 }
 
 export function getStatusDisplay(status: TaskStatus | ProjectStatus): string {
-	return valueLabel(status);
+	const emoji = STATUS_EMOJI[status];
+	return emoji ? `${emoji} - ${valueLabel(status)}` : status;
 }
 
 export function getSizeDisplay(size: number): string {

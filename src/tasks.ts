@@ -45,11 +45,11 @@ export const TASK_STATUSES: TaskStatus[] = [
 ];
 
 export const STATUS_EMOJI: Record<string, string> = {
-	[TaskStatus.ToDo]: "circle",
-	[TaskStatus.InProgress]: "loader",
-	[TaskStatus.Done]: "circle-check",
-	[TaskStatus.Abandoned]: "circle-x",
-	[TaskStatus.WontDo]: "ban",
+	[TaskStatus.ToDo]: "⭕",
+	[TaskStatus.InProgress]: "🔄",
+	[TaskStatus.Done]: "✅",
+	[TaskStatus.Abandoned]: "❌",
+	[TaskStatus.WontDo]: "🙅🏼‍♂️",
 };
 
 export const outstandingTaskTypes: TaskStatus[] = [

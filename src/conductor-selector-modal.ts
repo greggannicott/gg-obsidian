@@ -811,17 +811,6 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 		// Multi-select checkbox sits on the title line, right before the title,
 		// rather than floating on the far left of the row.
 		const titleRow = body.createDiv({ cls: "conductor-suggest-title-row" });
-		const itemIcon = (item.item as any)?.icon;
-		if (itemIcon) {
-			const iconEl = titleRow.createSpan({
-				cls: "conductor-suggest-icon",
-			});
-			if (/^[a-z0-9-]+$/.test(String(itemIcon))) {
-				setIcon(iconEl, String(itemIcon));
-			} else {
-				iconEl.setText(String(itemIcon));
-			}
-		}
 		if (this.multiSelect) {
 			const isSelected = this.selectedItems.has(item.item);
 			titleRow.createSpan({

@@ -117,7 +117,7 @@ function renderHeaderAction(
 				const choice = await ConductorSelectorModal.show(ctx.app, {
 					items,
 					placeholder: `Set ${action.label.toLowerCase()}...`,
-					getText: (item: any) => (item?.icon ? `${item.icon} ${item.label}` : (item?.label ?? "")),
+					getText: (item: any) => (item?.label ?? ""),
 					initialSelectedItem: items.find((i) => i.value === current) ?? null,
 				});
 				if (choice === null) return;

@@ -88,6 +88,7 @@ import { chooseRandomMusicReleaseForHyperfocus } from "./commands/choose-random-
 import { markNoteAsConsumed } from "./commands/mark-note-as-consumed";
 import { showAddToRotation } from "./commands/add-to-rotation";
 import { openMusicRelease } from "./commands/open-music-release";
+import { openMusicReleaseFromListeningBacklog } from "./commands/open-music-release-from-listening-backlog";
 import { openRecentListen } from "./commands/open-recent-listen";
 import { openMovie } from "./commands/open-movie";
 import { openArtist } from "./commands/open-artist";
@@ -606,6 +607,12 @@ export default class ConductorObsidian extends Plugin {
 			id: "open-music-release",
 			name: "Open Music Release",
 			callback: () => void openMusicRelease(this.app),
+		});
+
+		this.addCommand({
+			id: "open-music-release-from-listening-backlog",
+			name: "Open Music Release from Listening Backlog",
+			callback: () => void openMusicReleaseFromListeningBacklog(this.app),
 		});
 
 		this.addCommand({

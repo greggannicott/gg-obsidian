@@ -1,5 +1,5 @@
 import { App, TFile, moment } from "obsidian";
-import { getFilesWithCategory } from "./utilities";
+import { getFilesWithCategory, isFileType } from "./utilities";
 import { getLinkedReleaseName } from "./music-release";
 
 export const BACKLOG_ITEM_CATEGORY = "Backlog Item";
@@ -71,7 +71,7 @@ export function getBacklogItemReason(
 	return reason ? reason : undefined;
 }
 
-function dateAddedValue(app: App, file: TFile): number {
+export function dateAddedValue(app: App, file: TFile): number {
 	const date = getFrontmatterString(app, file, "date-added");
 	if (!date) return 0;
 	const value = moment(date, "YYYY-MM-DDTHH:mm:ss").valueOf();
@@ -147,6 +147,21 @@ export async function markBacklogItemsSkipped(
 		await setBacklogItemStatus(app, item, BacklogItemStatus.Skipped);
 	}
 	return items.length;
+}
+
+// Backlog items (of type Listen) that are still to listen, sorted newest-first
+// by date-added (then basename as a tiebreaker).
+export function getToListenBacklogItems(app: App): TFile[] {
+	return getBacklogItems(app)
+		.filter((file) => isFileType(app, file, "Listen"))
+		.filter(
+			(file) => getBacklogItemStatus(app, file) === BacklogItemStatus.ToListen,
+		)
+		.sort(
+			(a, b) =>
+				dateAddedValue(app, b) - dateAddedValue(app, a) ||
+				b.basename.localeCompare(a.basename),
+		);
 }
 
 // True when the release has at least one "To Listen" backlog item.

@@ -27,6 +27,7 @@ import { showAddToBacklog } from "../commands/add-to-backlog";
 import {
 	getRateableRelease,
 	getReleaseFile,
+	getReleaseInRotation,
 	getReleaseRating,
 	getReleaseSummary,
 } from "../music-release";
@@ -88,6 +89,30 @@ export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
 			categories &&
 			Array.isArray(categories) &&
 			categories.includes("[[Project]]");
+
+		let musicSubmenu: any = null;
+		let musicItemCount = 0;
+		let musicLastSeparatorAt = 0;
+		const ensureMusicSubmenu = (): any => {
+			if (!musicSubmenu) {
+				menu.addItem((item: any) => {
+					item.setTitle("Music");
+					musicSubmenu = item.setSubmenu();
+				});
+			}
+			return musicSubmenu;
+		};
+		const addMusicItem = (fn: (item: any) => void): void => {
+			ensureMusicSubmenu().addItem(fn);
+			musicItemCount++;
+		};
+		const addMusicSeparator = (): void => {
+			if (!musicSubmenu || musicItemCount === 0 || musicLastSeparatorAt === musicItemCount) {
+				return;
+			}
+			musicSubmenu.addSeparator();
+			musicLastSeparatorAt = musicItemCount;
+		};
 
 		if (isTask) {
 			const task = getTask(app, file.path);
@@ -236,21 +261,21 @@ export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
 			categories.includes("[[Music Release]]");
 
 		if (isMusicRelease) {
-			menu.addItem((item) => {
+			addMusicItem((item: any) => {
 				item.setTitle("Add to Listening Backlog");
 				item.onClick(() => {
 					void showAddToBacklog(app, file, true);
 				});
 			});
 
-			menu.addItem((item) => {
+			addMusicItem((item: any) => {
 				item.setTitle("Record Listen");
 				item.onClick(() => {
 					void addListen(app, file);
 				});
 			});
 
-			menu.addItem((item) => {
+			addMusicItem((item: any) => {
 				item.setTitle("Copy Artist and Release Name");
 				item.onClick(() => {
 					void copyToClipboard(getReleaseSummary(app, file));
@@ -258,7 +283,7 @@ export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
 			});
 
 			if (hasUnresolvedBacklogItems(app, file.basename)) {
-				menu.addItem((item) => {
+				addMusicItem((item: any) => {
 					item.setTitle("Mark as Skipped");
 					item.onClick(() => {
 						void markBacklogItemsSkipped(
@@ -285,7 +310,7 @@ export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
 				status === null || status === BacklogItemStatus.ToListen;
 
 			if (isUnresolved) {
-				menu.addItem((item) => {
+				addMusicItem((item: any) => {
 					item.setTitle("Record Listen");
 					item.onClick(() => {
 						const releaseName = getBacklogItemReleaseName(app, file);
@@ -302,7 +327,7 @@ export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
 					});
 				});
 
-				menu.addItem((item) => {
+				addMusicItem((item: any) => {
 					item.setTitle("Mark as Skipped");
 					item.onClick(() => {
 						void setBacklogItemStatus(
@@ -319,14 +344,16 @@ export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
 
 		const rateReleaseTarget = getRateableRelease(app, file);
 		if (rateReleaseTarget) {
-			menu.addItem((item) => {
+			addMusicSeparator();
+			addMusicItem((item: any) => {
 				item.setTitle("Add to Rotation");
+				item.setDisabled(getReleaseInRotation(app, rateReleaseTarget));
 				item.onClick(() => {
 					void showRemoveFromRotation(app, rateReleaseTarget);
 				});
 			});
 
-			menu.addItem((item) => {
+			addMusicItem((item: any) => {
 				item.setTitle("Grower");
 				item.setChecked(isGrowing(app, rateReleaseTarget));
 				item.onClick(() => {
@@ -358,7 +385,10 @@ export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
 		}
 
 		if (file.extension === "md" && isFileCategory(app, file, "Music Release")) {
-			menu.addItem((item) => {
+			if (!rateReleaseTarget) {
+				addMusicSeparator();
+			}
+			addMusicItem((item: any) => {
 				item.setTitle("For Focusing");
 				item.setChecked(isForFocusing(app, file));
 				item.onClick(() => {
@@ -373,7 +403,8 @@ export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
 			isFileCategory(app, file, "Music Release", "Artist", "Label");
 
 		if (hasTargetCategory && !fileHasTag(app, file, "reason-done")) {
-			menu.addItem((item) => {
+			addMusicSeparator();
+			addMusicItem((item: any) => {
 				item.setTitle("Add '#reason-done' Tag");
 				item.onClick(() => {
 					addTag(app, file, "reason-done");

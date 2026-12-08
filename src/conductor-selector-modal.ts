@@ -267,14 +267,13 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 	onOpen(): void {
 		this.applyInitialSelectedItem();
 		if (this.options.loadItems) {
-			this.emptyStateText = this.options.loadingText ?? "Loading…";
+			this.emptyStateText = "";
 		}
 		super.onOpen();
 		if (this.options.loadItems) {
 			const loader = this.options.loadItems;
 			const loadingText = this.options.loadingText ?? "Loading…";
 			const emptyText = this.options.emptyText ?? "";
-			this.emptyStateText = loadingText;
 			this.inputEl.disabled = true;
 			this.hideBusy = showModalBusy(this.modalEl, loadingText);
 			void loader()

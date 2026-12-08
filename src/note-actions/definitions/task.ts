@@ -88,13 +88,28 @@ export const taskActions: (ChoiceNoteAction | CommandNoteAction | LinkNoteAction
 		},
 	},
 	{
+		id: "task-group",
+		label: "Task Group",
+		kind: "link",
+		panelPlacement: "meta",
+		surfaces: ["panel"],
+		order: 1,
+		get: (ctx) => {
+			const fm = ctx.app.metadataCache.getFileCache(ctx.target)?.frontmatter;
+			const value = fm?.["task-groups"] ?? fm?.["task-group"];
+			if (value == null) return null;
+			if (Array.isArray(value)) return value.map(String);
+			return String(value);
+		},
+	},
+	{
 		id: "size",
 		label: "Size",
 		kind: "choice",
 		clearable: false,
 		panelPlacement: "meta",
 		placement: { kind: "group", name: "Task" },
-		order: 1,
+		order: 2,
 		surfaces: ["menu", "panel"],
 		options: TASK_SIZES.map((size) => ({
 			value: size,

@@ -1,10 +1,12 @@
 import { App, Notice, TFile } from "obsidian";
 import { showMusicReleasePicker } from "../choose-music-release-modal";
 import {
+	compareReleasesByTitle,
 	getMusicReleases,
 	getMusicReleasesInRotation,
 	getRateableRelease,
 	getReleaseInRotation,
+	getReleaseListenCount,
 	getReleaseTitle,
 } from "src/music-release";
 
@@ -48,6 +50,13 @@ export async function showRemoveFromRotation(
 	const removed = await showMusicReleasePicker(app, {
 		items: inRotation,
 		placeholder: "Select a release to remove from rotation...",
+		groupings: [],
+		sortItems: (a, b) => {
+			const listensA = getReleaseListenCount(app, a) ?? 0;
+			const listensB = getReleaseListenCount(app, b) ?? 0;
+			if (listensB !== listensA) return listensB - listensA;
+			return compareReleasesByTitle(app, a, b);
+		},
 	});
 	if (!removed) return;
 

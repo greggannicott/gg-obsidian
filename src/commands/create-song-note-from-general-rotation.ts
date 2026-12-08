@@ -96,6 +96,11 @@ export const openGeneralRotationPlaylistNote = async (
 		placeholder: "General Rotation",
 		emptyText: "No tracks in this playlist",
 		getText: (track) => track.name,
+		getSearchTexts: (track) => [
+			track.name,
+			getTrackArtists(track),
+			track.album?.name ?? "",
+		],
 		getSubtext: (track) => getTrackArtists(track) || null,
 		getCover: (track) => getTrackCover(track),
 		getMeta: (track): ConductorSelectorMeta[] | null => {

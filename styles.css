@@ -677,7 +677,7 @@ If your plugin does not need CSS, delete this file.
 .gg-note-context-panel-controls {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: baseline;
+	align-items: center;
 	gap: 2px 8px;
 	padding: var(--size-4-1) 0;
 	min-height: 1.6em;
@@ -751,7 +751,7 @@ If your plugin does not need CSS, delete this file.
 
 .gg-note-context-panel-control {
 	display: flex;
-	align-items: baseline;
+	align-items: center;
 	gap: var(--size-4-2);
 	font-size: var(--font-ui-small);
 }
@@ -781,8 +781,6 @@ a.gg-note-context-panel-control-value {
 .gg-note-context-panel-control input[type="checkbox"] {
 	margin: 0;
 	vertical-align: middle;
-	position: relative;
-	top: 1px;
 }
 
 .gg-note-context-panel-actions {

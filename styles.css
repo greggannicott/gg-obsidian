@@ -683,13 +683,7 @@ If your plugin does not need CSS, delete this file.
 	align-items: center;
 }
 
-/* Dot dividers between metadata items (grid cells). */
-.gg-note-context-panel-controls > .gg-note-context-panel-control:not(:last-child)::after {
-	content: "·";
-	color: var(--text-faint);
-	margin-left: 4px;
-	justify-self: end;
-}
+
 
 .gg-note-context-panel-header {
 	display: flex;

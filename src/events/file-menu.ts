@@ -14,6 +14,7 @@ import {
 import { TASK_SIZES } from "../tasks";
 import {
 	addTag,
+	copyToClipboard,
 	fileHasTag,
 	getStatusDisplay,
 	getPriorityDisplay,
@@ -27,6 +28,7 @@ import {
 	getRateableRelease,
 	getReleaseFile,
 	getReleaseRating,
+	getReleaseSummary,
 } from "../music-release";
 import {
 	RATING_OPTIONS,
@@ -244,6 +246,13 @@ export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
 				item.setTitle("Record Listen");
 				item.onClick(() => {
 					void addListen(app, file);
+				});
+			});
+
+			menu.addItem((item) => {
+				item.setTitle("Copy Artist and Release Name");
+				item.onClick(() => {
+					void copyToClipboard(getReleaseSummary(app, file));
 				});
 			});
 

@@ -1,7 +1,11 @@
 // Minimal client for go-bff. The BFF owns the shared ID counter, so note
 // creators ask it for an ID before writing a task or project to the vault.
 
-import type { SpotifyTrack } from "./songs";
+import type {
+	SpotifyPlaylist,
+	SpotifyPlaylistTrack,
+	SpotifyTrack,
+} from "./songs";
 
 const DEFAULT_BFF_URL = "http://localhost:8082";
 
@@ -182,6 +186,66 @@ export async function createSongNote(
 		throw new Error("BFF returned an invalid song response");
 	}
 	return { track: track as SpotifyTrack, notePath };
+}
+
+// getPlaylist fetches a Spotify playlist, enriched by the BFF with the PKM
+// note that already exists for each track (if any).
+export async function getPlaylist(
+	playlistId: string,
+): Promise<SpotifyPlaylist> {
+	let response: Response;
+	try {
+		response = await fetch(
+			`${baseUrl}/pkm/playlists/${encodeURIComponent(playlistId)}`,
+			{
+				method: "GET",
+				headers: { Accept: "application/json" },
+			},
+		);
+	} catch (error) {
+		throw new Error(
+			`could not reach the BFF at ${baseUrl}: ${errorMessage(error)}`,
+		);
+	}
+
+	if (!response.ok) {
+		let detail = "";
+		try {
+			const body = (await response.json()) as { error?: unknown } | null;
+			if (typeof body?.error === "string") detail = `: ${body.error}`;
+		} catch {
+			// No JSON body; the status line is enough.
+		}
+		throw new Error(
+			`BFF returned ${response.status} ${response.statusText}${detail}`,
+		);
+	}
+
+	let body: unknown;
+	try {
+		body = await response.json();
+	} catch {
+		throw new Error("BFF returned an invalid playlist response");
+	}
+	const parsed = body as {
+		id?: unknown;
+		name?: unknown;
+		tracks?: unknown;
+	};
+	if (typeof parsed.id !== "string" || !parsed.id) {
+		throw new Error("BFF returned an invalid playlist response");
+	}
+	if (typeof parsed.name !== "string") {
+		throw new Error("BFF returned an invalid playlist response");
+	}
+	if (!Array.isArray(parsed.tracks)) {
+		throw new Error("BFF returned an invalid playlist response");
+	}
+	return {
+		id: parsed.id,
+		name: parsed.name,
+		tracks: parsed.tracks as SpotifyPlaylistTrack[],
+	};
 }
 
 function errorMessage(error: unknown): string {

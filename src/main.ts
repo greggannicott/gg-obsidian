@@ -20,6 +20,7 @@ import { createQuote, createQuoteUsingCurrentNoteAsSource } from "./commands/cre
 import { createMeeting } from "./commands/create-meeting";
 import { createEpic } from "./commands/create-epic";
 import { createSongNote } from "./commands/create-song-note";
+import { openGeneralRotationPlaylistNote } from "./commands/create-song-note-from-general-rotation";
 import {
 	convertNoteToSong,
 	isNoteConvertibleToSong,
@@ -499,6 +500,12 @@ export default class ConductorObsidian extends Plugin {
 			id: "create-song-note",
 			name: "Create Song Note",
 			callback: () => void createSongNote(this.app),
+		});
+
+		this.addCommand({
+			id: "open-general-rotation-playlist-note",
+			name: "Open General Rotation Playlist Note",
+			callback: () => void openGeneralRotationPlaylistNote(this.app),
 		});
 
 		this.addCheckedCommand(

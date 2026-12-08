@@ -125,6 +125,13 @@ If your plugin does not need CSS, delete this file.
 	font-size: var(--font-ui-smaller);
 }
 
+/* Additional small lines rendered beneath the subtext (e.g. note reasons) */
+.conductor-suggest-detail {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	font-style: italic;
+}
+
 /* "Use what I typed" row: the value doesn't exist yet, so it is set apart
    from real items rather than reading as one of them. */
 .conductor-suggest-custom .conductor-suggest-title {
@@ -291,6 +298,7 @@ If your plugin does not need CSS, delete this file.
 .conductor-suggest-badges {
 	margin-left: auto;
 	flex-shrink: 0;
+	align-self: flex-start;
 }
 
 /* Combo modal */

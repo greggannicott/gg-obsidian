@@ -5,6 +5,8 @@ export type ConfirmModalOptions = {
 	message: string;
 	// Text for the button that proceeds with the action.
 	confirmLabel?: string;
+	// When true, the confirm button is the default (highlighted) action.
+	confirmIsDefault?: boolean;
 };
 
 export class ConfirmModal extends Modal {
@@ -19,14 +21,19 @@ export class ConfirmModal extends Modal {
 			cls: "modal-button-container",
 		});
 
-		new ButtonComponent(buttonRow)
+		const noButton = new ButtonComponent(buttonRow)
 			.setButtonText("No")
-			.setCta()
 			.onClick(() => this.finish(false));
+		if (!options.confirmIsDefault) {
+			noButton.setCta();
+		}
 
-		new ButtonComponent(buttonRow)
+		const confirmButton = new ButtonComponent(buttonRow)
 			.setButtonText(options.confirmLabel ?? "Continue")
 			.onClick(() => this.finish(true));
+		if (options.confirmIsDefault) {
+			confirmButton.setCta();
+		}
 	}
 
 	onClose(): void {

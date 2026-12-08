@@ -34,6 +34,22 @@ export type SpotifyTrack = {
 	external_urls?: { spotify?: string };
 };
 
+export type SpotifyTrackNote = {
+	notePath: string;
+	reasonComment?: string;
+	reasonLinks?: string[];
+};
+
+export type SpotifyPlaylistTrack = SpotifyTrack & {
+	note?: SpotifyTrackNote | null;
+};
+
+export type SpotifyPlaylist = {
+	id: string;
+	name: string;
+	tracks: SpotifyPlaylistTrack[];
+};
+
 export const SONG_SEARCH_MIN_LENGTH = 2;
 export const SONG_SEARCH_DEBOUNCE_MS = 300;
 export const SONG_SEARCH_LIMIT = 20;

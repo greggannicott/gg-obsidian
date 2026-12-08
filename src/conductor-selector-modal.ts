@@ -62,6 +62,8 @@ export type ConductorSelectorOptions<T> = {
 	getSearchTexts?: (item: T) => string[];
 	// Optional muted second line rendered beneath the text.
 	getSubtext?: (item: T) => string | null;
+	// Optional additional small lines rendered beneath the subtext (e.g. notes).
+	getDetails?: (item: T) => string[] | null;
 	// Optional cover image URL rendered as a thumbnail on the left of the row.
 	// When absent the row renders without the image.
 	getCover?: (item: T) => string | null;
@@ -843,6 +845,16 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 				text: subtext,
 				cls: "conductor-suggest-subtext",
 			});
+		}
+
+		const details = this.options.getDetails?.(item.item);
+		if (details && details.length > 0) {
+			for (const detail of details) {
+				body.createDiv({
+					text: detail,
+					cls: "conductor-suggest-detail",
+				});
+			}
 		}
 
 		const badges = this.options.getBadges?.(item.item);

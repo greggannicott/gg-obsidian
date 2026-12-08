@@ -675,12 +675,20 @@ If your plugin does not need CSS, delete this file.
 }
 
 .gg-note-context-panel-controls {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(max(120px, 100% / 6), 1fr));
 	gap: 2px 8px;
 	padding: var(--size-4-1) 0;
 	min-height: 1.6em;
+	align-items: center;
+}
+
+/* Dot dividers between metadata items (grid cells). */
+.gg-note-context-panel-controls > .gg-note-context-panel-control:not(:last-child)::after {
+	content: "·";
+	color: var(--text-faint);
+	margin-left: 4px;
+	justify-self: end;
 }
 
 .gg-note-context-panel-header {

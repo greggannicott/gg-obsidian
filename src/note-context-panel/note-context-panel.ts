@@ -58,13 +58,7 @@ export function createNoteContextPanel(
 			cls: "gg-note-context-panel-controls",
 		});
 		if (definition.controls?.length) {
-			definition.controls.forEach((control, index) => {
-				if (index > 0) {
-					controlsEl.createSpan({
-						cls: "gg-note-context-panel-control-separator",
-						text: "·",
-					});
-				}
+			definition.controls.forEach((control) => {
 				control.render(controlsEl, context);
 			});
 		}

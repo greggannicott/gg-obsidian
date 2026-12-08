@@ -51,12 +51,6 @@ export function renderMetaNoteActions(
 	for (const action of actions) {
 		const ctx = resolveActionContext(context.app, context.file, action);
 		if (!ctx) continue;
-		if (container.childElementCount > 0) {
-			container.createSpan({
-				cls: "gg-note-context-panel-control-separator",
-				text: "·",
-			});
-		}
 		renderMetaAction(container, ctx, action);
 		rendered = true;
 	}

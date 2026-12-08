@@ -15,6 +15,7 @@ import { openTomorrowsDailyNote } from "./commands/open-tomorrows-daily-note";
 import { viewTasksOverview } from "./commands/view-tasks-overview";
 import { viewInbox } from "./commands/view-inbox";
 import { viewMusicCollection } from "./commands/view-music-collection";
+import { viewMusicListeningBacklog } from "./commands/view-music-listening-backlog";
 import { viewTasksCreatedToday } from "./commands/view-tasks-created-today";
 import { createQuote, createQuoteUsingCurrentNoteAsSource } from "./commands/create-quote";
 import { createMeeting } from "./commands/create-meeting";
@@ -825,6 +826,12 @@ export default class ConductorObsidian extends Plugin {
 			id: "view-music-collection",
 			name: "View Music Collection",
 			callback: () => void viewMusicCollection(this.app),
+		});
+
+		this.addCommand({
+			id: "view-music-listening-backlog",
+			name: "View Music Listening Backlog",
+			callback: () => void viewMusicListeningBacklog(this.app),
 		});
 
 		this.addCommand({

@@ -22,18 +22,6 @@ const GENERAL_ROTATION_PLAYLIST_ID = "4WXcFEPl0Vnq1hNOx6OvVG";
 export const openGeneralRotationPlaylistNote = async (
 	app: App,
 ): Promise<void> => {
-	let playlist: SpotifyPlaylist;
-	try {
-		playlist = await getPlaylist(GENERAL_ROTATION_PLAYLIST_ID);
-	} catch (error) {
-		new Notice(
-			`Could not load General Rotation: ${
-				error instanceof Error ? error.message : String(error)
-			}`,
-		);
-		return;
-	}
-
 	const onSelectAsync = async (track: SpotifyPlaylistTrack): Promise<boolean> => {
 		if (track.note) {
 			const file = app.vault.getFileByPath(track.note.notePath);
@@ -101,8 +89,11 @@ export const openGeneralRotationPlaylistNote = async (
 	};
 
 	await ConductorSelectorModal.show(app, {
-		items: playlist.tracks,
-		placeholder: `General Rotation (${playlist.tracks.length} tracks)`,
+		items: [],
+		loadItems: async () =>
+			(await getPlaylist(GENERAL_ROTATION_PLAYLIST_ID)).tracks,
+		loadingText: "Loading General Rotation…",
+		placeholder: "General Rotation",
 		emptyText: "No tracks in this playlist",
 		getText: (track) => track.name,
 		getSubtext: (track) => getTrackArtists(track) || null,

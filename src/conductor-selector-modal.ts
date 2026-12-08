@@ -37,6 +37,11 @@ export type ConductorSelectorGrouping<T> = {
 
 export type ConductorSelectorOptions<T> = {
 	items: T[];
+	// When set, the modal opens immediately and loads its items
+	// asynchronously, showing `loadingText` until the promise resolves.
+	loadItems?: () => Promise<T[]>;
+	// Text shown while `loadItems` is in flight. Defaults to "Loading…".
+	loadingText?: string;
 	// Single-select items rendered ahead of the regular list, outside any
 	// grouping or Recent section. They still participate in search.
 	leadingItems?: T[];
@@ -262,6 +267,24 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 	onOpen(): void {
 		this.applyInitialSelectedItem();
 		super.onOpen();
+		if (this.options.loadItems) {
+			const loader = this.options.loadItems;
+			const loadingText = this.options.loadingText ?? "Loading…";
+			const emptyText = this.options.emptyText ?? "";
+			this.emptyStateText = loadingText;
+			void loader()
+				.then((items) => {
+					this.options.items = items ?? [];
+					this.emptyStateText = emptyText;
+					this.inputEl.dispatchEvent(new Event("input"));
+				})
+				.catch((error) => {
+					this.emptyStateText = `Failed to load: ${
+						error instanceof Error ? error.message : String(error)
+					}`;
+					this.inputEl.dispatchEvent(new Event("input"));
+				});
+		}
 		this.applyInstructionHighlight();
 		if (this.options.initialValue) {
 			this.inputEl.value = this.options.initialValue;

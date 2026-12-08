@@ -777,6 +777,14 @@ a.gg-note-context-panel-control-value {
 	color: var(--link-color);
 }
 
+/* Toggle checkboxes in the metadata row: align vertically with the label. */
+.gg-note-context-panel-control input[type="checkbox"] {
+	margin: 0;
+	vertical-align: middle;
+	position: relative;
+	top: 1px;
+}
+
 .gg-note-context-panel-actions {
 	display: flex;
 	flex-wrap: wrap;

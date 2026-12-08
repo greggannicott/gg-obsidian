@@ -2,7 +2,7 @@ import { App, TFile, setIcon, setTooltip } from "obsidian";
 
 import { ConductorSelectorModal } from "../conductor-selector-modal";
 import { getNoteActionsForFile, resolveActionContext } from "../note-actions/registry";
-import type { NoteAction, NoteActionContext, NoteActionPlacement } from "../note-actions/types";
+import type { NoteAction, NoteActionContext } from "../note-actions/types";
 import type { NoteContextPanelContext } from "./types";
 
 function actionSurfaces(action: NoteAction): ("menu" | "panel")[] {
@@ -27,10 +27,6 @@ export function getPanelNoteActions(
 	});
 }
 
-/**
- * Render header-placed (symbol-only) actions into `container`. Returns true if
- * any were rendered.
- */
 export function renderHeaderNoteActions(
 	container: HTMLElement,
 	context: NoteContextPanelContext,
@@ -46,10 +42,6 @@ export function renderHeaderNoteActions(
 	return rendered;
 }
 
-/**
- * Render meta-placed (label + actionable value) actions into `container`.
- * Returns true if any were rendered.
- */
 export function renderMetaNoteActions(
 	container: HTMLElement,
 	context: NoteContextPanelContext,
@@ -59,7 +51,6 @@ export function renderMetaNoteActions(
 	for (const action of actions) {
 		const ctx = resolveActionContext(context.app, context.file, action);
 		if (!ctx) continue;
-		// Add a dot separator if there's already content in the row.
 		if (container.childElementCount > 0) {
 			container.createSpan({
 				cls: "gg-note-context-panel-control-separator",
@@ -72,7 +63,6 @@ export function renderMetaNoteActions(
 	return rendered;
 }
 
-// Back-compat: render all panel actions (used nowhere now, kept for safety).
 export function renderNoteActionsArea(
 	container: HTMLElement,
 	context: NoteContextPanelContext,
@@ -137,12 +127,12 @@ function renderMetaAction(
 	const controlEl = container.createDiv({
 		cls: "gg-note-context-panel-control",
 	});
-	const labelEl = controlEl.createSpan({
-		cls: "gg-note-context-panel-control-label",
-		text: action.label,
-	});
 
 	if (action.kind === "choice") {
+		controlEl.createSpan({
+			cls: "gg-note-context-panel-control-label",
+			text: action.label,
+		});
 		const current = action.get(ctx);
 		const currentLabel =
 			current === null
@@ -172,10 +162,19 @@ function renderMetaAction(
 	} else if (action.kind === "toggle") {
 		const checkboxEl = controlEl.createEl("input", { type: "checkbox" });
 		checkboxEl.checked = action.get(ctx);
+		checkboxEl.addClass("gg-note-context-panel-control-value");
 		checkboxEl.addEventListener("change", () => {
 			void action.set(ctx, checkboxEl.checked);
 		});
-		checkboxEl.addClass("gg-note-context-panel-control-value");
+		const labelEl = controlEl.createEl("label", {
+			cls: "gg-note-context-panel-control-label",
+			text: action.label,
+		});
+		labelEl.addEventListener("click", (evt) => {
+			evt.preventDefault();
+			checkboxEl.checked = !checkboxEl.checked;
+			void action.set(ctx, checkboxEl.checked);
+		});
 	} else if (action.kind === "command") {
 		const btnEl = controlEl.createEl("button", {
 			cls: "gg-note-context-panel-control-value",

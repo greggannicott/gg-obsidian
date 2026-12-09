@@ -90,8 +90,17 @@ export const openGeneralRotationPlaylistNote = async (
 
 	await ConductorSelectorModal.show(app, {
 		items: [],
-		loadItems: async () =>
-			(await getPlaylist(GENERAL_ROTATION_PLAYLIST_ID)).tracks,
+		loadItems: async () => {
+			const tracks = (await getPlaylist(GENERAL_ROTATION_PLAYLIST_ID))
+				.tracks;
+			const hasAddedAt = tracks.some((track) => !!track.added_at);
+			if (hasAddedAt) {
+				return [...tracks].sort((a, b) =>
+					(b.added_at ?? "").localeCompare(a.added_at ?? ""),
+				);
+			}
+			return [...tracks].reverse();
+		},
 		loadingText: "Loading General Rotation Playlist…",
 		placeholder: "General Rotation",
 		emptyText: "No tracks in this playlist",
@@ -124,6 +133,8 @@ export const openGeneralRotationPlaylistNote = async (
 			return details.length ? details : null;
 		},
 		getBadges: (track) => (track.note ? ["📝"] : []),
+		sortItems: (a, b) =>
+			(b.added_at ?? "").localeCompare(a.added_at ?? ""),
 		busyMessage: "Creating song note…",
 		onSelectAsync,
 	});

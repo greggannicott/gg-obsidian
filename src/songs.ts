@@ -32,6 +32,7 @@ export type SpotifyTrack = {
 	duration_ms?: number;
 	uri?: string;
 	external_urls?: { spotify?: string };
+	added_at?: string;
 };
 
 export type SpotifyTrackNote = {

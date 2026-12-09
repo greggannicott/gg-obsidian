@@ -729,6 +729,11 @@ If your plugin does not need CSS, delete this file.
 	color: var(--text-faint);
 }
 
+.gg-note-context-panel .gg-note-context-panel-breadcrumb-inner-separator {
+	color: var(--text-muted);
+	margin: 0 2px;
+}
+
 /* Solid, right-pointing triangle separating the project from the task name. */
 .gg-note-context-panel-breadcrumb-separator {
 	align-self: center;

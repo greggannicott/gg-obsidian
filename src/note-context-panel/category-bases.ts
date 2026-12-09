@@ -1,5 +1,14 @@
 import { App, TFile, parseFrontMatterStringArray } from "obsidian";
 
+/**
+ * A single crumb in a breadcrumb chain. A crumb may contain several notes
+ * (e.g. all of a song's artists), rendered inline with `separator`.
+ */
+export interface BreadcrumbCrumb {
+	files: TFile[];
+	separator?: string;
+}
+
 type BaseSelector = string | ((app: App, file: TFile) => string | null);
 
 function stripWikilink(value: string): string {
@@ -99,34 +108,39 @@ export const CATEGORY_BASES: Record<string, BaseSelector> = {
 	Year: "Years.base",
 };
 
-const EXCEPTION_CATEGORIES = new Set(["Project Note", "Task"]);
+// --- Category breadcrumbs ---
 
-export function getCategoryBaseFile(
+type BreadcrumbAncestorInput =
+	| string
+	| { property: string; all?: boolean; separator?: string };
+
+export interface CategoryBreadcrumbConfig {
+	/** Ancestor properties, outermost first, rendered after the base crumb. */
+	ancestors: BreadcrumbAncestorInput[];
+	/** Property whose linked note supplies the base when this category has none. */
+	baseVia?: string;
+}
+
+export const CATEGORY_BREADCRUMBS: Record<string, CategoryBreadcrumbConfig> = {
+	Task: { baseVia: "parents", ancestors: ["parents"] },
+	"Project Note": { baseVia: "parents", ancestors: ["parents"] },
+	Song: { ancestors: [{ property: "artists", all: true }, "release"] },
+};
+
+export function getCategoryBreadcrumbConfig(
 	app: App,
 	file: TFile,
-	visited: Set<string> = new Set(),
-): TFile | null {
-	if (visited.has(file.path)) return null;
-	visited.add(file.path);
+): CategoryBreadcrumbConfig | null {
+	for (const raw of getFrontmatterArray(app, file, "categories")) {
+		const config = CATEGORY_BREADCRUMBS[stripWikilink(raw)];
+		if (config) return config;
+	}
+	return null;
+}
 
-	const categories = getFrontmatterArray(app, file, "categories");
-	for (const raw of categories) {
-		const category = stripWikilink(raw);
-		if (!category) continue;
-
-		// Exception categories have no collection base of their own; resolve
-		// through their parent note instead, so a preceding base crumb can be
-		// derived automatically for any current or future exception.
-		if (EXCEPTION_CATEGORIES.has(category)) {
-			const parent = getFirstLinkedNoteFromCategories(app, file, "parents");
-			if (parent) {
-				const base = getCategoryBaseFile(app, parent, visited);
-				if (base) return base;
-			}
-			return null;
-		}
-
-		const selector = CATEGORY_BASES[category];
+function getOwnCategoryBaseFile(app: App, file: TFile): TFile | null {
+	for (const raw of getFrontmatterArray(app, file, "categories")) {
+		const selector = CATEGORY_BASES[stripWikilink(raw)];
 		if (!selector) continue;
 		const baseName =
 			typeof selector === "string" ? selector : selector(app, file);
@@ -137,9 +151,26 @@ export function getCategoryBaseFile(
 	return null;
 }
 
+export function getCategoryBaseFile(
+	app: App,
+	file: TFile,
+	visited: Set<string> = new Set(),
+): TFile | null {
+	if (visited.has(file.path)) return null;
+	visited.add(file.path);
+
+	const own = getOwnCategoryBaseFile(app, file);
+	if (own) return own;
+
+	const baseVia = getCategoryBreadcrumbConfig(app, file)?.baseVia;
+	if (!baseVia) return null;
+	const parent = getFirstLinkedNote(app, file, baseVia);
+	return parent ? getCategoryBaseFile(app, parent, visited) : null;
+}
+
 // Local helper to avoid importing note-link into this module's top-level
 // (keeps the dependency direction one-way).
-function getFirstLinkedNoteFromCategories(
+function getFirstLinkedNote(
 	app: App,
 	file: TFile,
 	property: string,
@@ -153,4 +184,63 @@ function getFirstLinkedNoteFromCategories(
 		if (target) return target;
 	}
 	return null;
+}
+
+function getLinkedNotes(
+	app: App,
+	file: TFile,
+	property: string,
+): TFile[] {
+	const frontmatter = app.metadataCache.getFileCache(file)?.frontmatter;
+	const links = parseFrontMatterStringArray(frontmatter, property) ?? [];
+	const result: TFile[] = [];
+	for (const link of links) {
+		const name = stripWikilink(link);
+		if (!name) continue;
+		const target = app.metadataCache.getFirstLinkpathDest(name, file.path);
+		if (target && !result.some((r) => r.path === target.path)) {
+			result.push(target);
+		}
+	}
+	return result;
+}
+
+function normalizeAncestor(raw: BreadcrumbAncestorInput): {
+	property: string;
+	all: boolean;
+	separator: string;
+} {
+	if (typeof raw === "string") {
+		return { property: raw, all: false, separator: ", " };
+	}
+	return {
+		property: raw.property,
+		all: raw.all ?? false,
+		separator: raw.separator ?? ", ",
+	};
+}
+
+export function getCategoryBreadcrumbCrumbs(
+	app: App,
+	file: TFile,
+): BreadcrumbCrumb[] {
+	const crumbs: BreadcrumbCrumb[] = [];
+
+	const base = getCategoryBaseFile(app, file);
+	if (base) crumbs.push({ files: [base] });
+
+	const config = getCategoryBreadcrumbConfig(app, file);
+	if (!config) return crumbs;
+
+	const seen = new Set(crumbs.flatMap((crumb) => crumb.files.map((f) => f.path)));
+	for (const raw of config.ancestors) {
+		const { property, all, separator } = normalizeAncestor(raw);
+		const notes = getLinkedNotes(app, file, property);
+		const selected = all ? notes : notes.slice(0, 1);
+		const newFiles = selected.filter((note) => !seen.has(note.path));
+		if (newFiles.length === 0) continue;
+		crumbs.push({ files: newFiles, separator });
+		for (const note of newFiles) seen.add(note.path);
+	}
+	return crumbs;
 }

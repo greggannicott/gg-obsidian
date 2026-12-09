@@ -6,6 +6,7 @@ import type {
 	NoteContextPanelContext,
 } from "../types";
 import { createNoteLinkEl, getFirstLinkedNote } from "./note-link";
+import type { BreadcrumbCrumb } from "../category-bases";
 
 interface BreadcrumbControlOptions {
 	/** Frontmatter property holding the parent note link(s). */
@@ -14,27 +15,30 @@ interface BreadcrumbControlOptions {
 	getParent?: (context: NoteContextPanelContext) => TFile | null;
 	/** Resolved parent note(s), in display order, excluding the current note. */
 	getParents?: (context: NoteContextPanelContext) => TFile[];
+	/** Resolved crumb groups, outermost first. */
+	getCrumbs?: (context: NoteContextPanelContext) => BreadcrumbCrumb[];
 	separator?: string;
 }
 
-function resolveParents(
+function resolveCrumbs(
 	options: BreadcrumbControlOptions,
 	context: NoteContextPanelContext,
-): TFile[] {
-	if (options.getParents) return options.getParents(context).filter(Boolean);
-	if (options.getParent) {
+): BreadcrumbCrumb[] {
+	if (options.getCrumbs) return options.getCrumbs(context);
+	const parents: TFile[] = [];
+	if (options.getParents) parents.push(...options.getParents(context).filter(Boolean));
+	else if (options.getParent) {
 		const parent = options.getParent(context);
-		return parent ? [parent] : [];
-	}
-	if (options.parentProperty) {
+		if (parent) parents.push(parent);
+	} else if (options.parentProperty) {
 		const parent = getFirstLinkedNote(
 			context.app,
 			context.file,
 			options.parentProperty,
 		);
-		return parent ? [parent] : [];
+		if (parent) parents.push(parent);
 	}
-	return [];
+	return parents.map((file) => ({ files: [file] }));
 }
 
 /**
@@ -45,6 +49,7 @@ export function breadcrumbControl({
 	parentProperty,
 	getParent,
 	getParents,
+	getCrumbs,
 	separator = "",
 }: BreadcrumbControlOptions): NoteContextPanelControl {
 	return {
@@ -53,11 +58,11 @@ export function breadcrumbControl({
 				cls: "gg-note-context-panel-breadcrumb",
 			});
 
-			const parents = resolveParents(
-				{ parentProperty, getParent, getParents, separator },
+			const crumbs = resolveCrumbs(
+				{ parentProperty, getParent, getParents, getCrumbs, separator },
 				context,
 			);
-			if (parents.length === 0) {
+			if (crumbs.length === 0) {
 				breadcrumbEl.createSpan({
 					cls: "gg-note-context-panel-breadcrumb-parent is-empty",
 					text: "N/A",
@@ -67,13 +72,23 @@ export function breadcrumbControl({
 					text: separator,
 				});
 			} else {
-				for (const parent of parents) {
-					createNoteLinkEl(
-						breadcrumbEl,
-						context,
-						parent,
-						"gg-note-context-panel-breadcrumb-parent internal-link",
-					);
+				for (const crumb of crumbs) {
+					const files = crumb.files.filter(Boolean);
+					const innerSeparator = crumb.separator ?? ", ";
+					for (let i = 0; i < files.length; i++) {
+						if (i > 0) {
+							breadcrumbEl.createSpan({
+								cls: "gg-note-context-panel-breadcrumb-inner-separator",
+								text: innerSeparator,
+							});
+						}
+						createNoteLinkEl(
+							breadcrumbEl,
+							context,
+							files[i],
+							"gg-note-context-panel-breadcrumb-parent internal-link",
+						);
+					}
 					breadcrumbEl.createSpan({
 						cls: "gg-note-context-panel-breadcrumb-separator",
 						text: separator,

@@ -61,6 +61,32 @@
     4. Collect every wikilink target from the sampled notes' frontmatter plus `Journal.md`; locate each `<name>.md` anywhere in the PKM and copy it flat into the playground root so all links resolve. Note some targets are project notes (`categories: [[Project]]`) and will appear in project views too.
 - Gotchas: filenames contain spaces/apostrophes/unicode — don't loop over them unquoted in bash; use a `python3` heredoc (`os.walk` + `shutil.copy2`) and exclude `.obsidian/`.
 
+## Category breadcrumbs
+
+A **breadcrumb chain** is the crumb trail rendered at the top of the note context panel. It is declared per category in `CATEGORY_BREADCRUMBS` in `src/note-context-panel/category-bases.ts` and rendered by `breadcrumbControl` (`src/note-context-panel/controls/breadcrumb-control.ts`), so changing that renderer changes every category.
+
+Vocabulary:
+- **Base crumb** — the category's collection base (e.g. `Songs.base` -> "Songs"). Resolved from the note's own category by default.
+- **Ancestor crumb** — one or more notes taken from a frontmatter property, listed outermost first.
+- **Breadcrumb chain** — base crumb + ancestor crumbs + the current note title, e.g. `Songs > {artist} > {release} > {title}`.
+- **baseVia** — for categories with no collection of their own, the property whose note supplies the base (Task/Project Note use `parents`).
+- **all** — when true on an ancestor, every linked note is shown (comma-separated); otherwise only the first.
+
+Examples:
+
+| Category | Declaration | Rendered |
+|---|---|---|
+| `Song` | `{ ancestors: [{ property: "artists", all: true }, "release"] }` | `Songs > {artist}, {artist} > {release} > {title}` |
+| `Task` | `{ baseVia: "parents", ancestors: ["parents"] }` | `Projects > {project} > {title}` |
+| `Music Release` | (no entry) | `Music Releases > {title}` (or `Music to Buy` when `to-buy` is set) |
+
+Recipes:
+- "Add breadcrumb `X > Y > {title}` to `<Category>`": add `{ ancestors: ["x", "y"] }`.
+- "Make `<Category>` live under its `<parent>` note": add `{ baseVia: "parent", ancestors: ["parent"] }`.
+- "Show every value of `<prop>` in the crumb": use `{ property: "prop", all: true }`.
+- Missing links are skipped, so a Song without a release renders `Songs > {artist} > {title}`.
+- Only the first linked note is used unless `all: true` is set.
+
 ## Local artifacts
 
 - `main.js` and `data.json` are runtime artifacts and are ignored by git (`.gitignore`); releases are produced by CI from tags.

@@ -1,11 +1,19 @@
 import { App, TFile, parseFrontMatterStringArray } from "obsidian";
 
 /**
- * A single crumb in a breadcrumb chain. A crumb may contain several notes
+ * A single item in a breadcrumb crumb. Missing links are kept so the user can
+ * see the intended relationship even when the target note doesn't exist.
+ */
+export type BreadcrumbCrumbItem =
+	| { kind: "file"; file: TFile }
+	| { kind: "missing"; label: string };
+
+/**
+ * A single crumb in a breadcrumb chain. A crumb may contain several items
  * (e.g. all of a song's artists), rendered inline with `separator`.
  */
 export interface BreadcrumbCrumb {
-	files: TFile[];
+	items: BreadcrumbCrumbItem[];
 	separator?: string;
 }
 
@@ -186,20 +194,29 @@ function getFirstLinkedNote(
 	return null;
 }
 
-function getLinkedNotes(
+function getLinkedNoteItems(
 	app: App,
 	file: TFile,
 	property: string,
-): TFile[] {
+): BreadcrumbCrumbItem[] {
 	const frontmatter = app.metadataCache.getFileCache(file)?.frontmatter;
 	const links = parseFrontMatterStringArray(frontmatter, property) ?? [];
-	const result: TFile[] = [];
+	const result: BreadcrumbCrumbItem[] = [];
+	const seenFiles = new Set<string>();
+	const seenMissing = new Set<string>();
 	for (const link of links) {
 		const name = stripWikilink(link);
 		if (!name) continue;
 		const target = app.metadataCache.getFirstLinkpathDest(name, file.path);
-		if (target && !result.some((r) => r.path === target.path)) {
-			result.push(target);
+		if (target) {
+			if (seenFiles.has(target.path)) continue;
+			seenFiles.add(target.path);
+			result.push({ kind: "file", file: target });
+		} else {
+			const key = name.toLowerCase();
+			if (seenMissing.has(key)) continue;
+			seenMissing.add(key);
+			result.push({ kind: "missing", label: name });
 		}
 	}
 	return result;
@@ -220,6 +237,12 @@ function normalizeAncestor(raw: BreadcrumbAncestorInput): {
 	};
 }
 
+function crumbItemKey(item: BreadcrumbCrumbItem): string {
+	return item.kind === "file"
+		? `file:${item.file.path}`
+		: `missing:${item.label.toLowerCase()}`;
+}
+
 export function getCategoryBreadcrumbCrumbs(
 	app: App,
 	file: TFile,
@@ -227,20 +250,20 @@ export function getCategoryBreadcrumbCrumbs(
 	const crumbs: BreadcrumbCrumb[] = [];
 
 	const base = getCategoryBaseFile(app, file);
-	if (base) crumbs.push({ files: [base] });
+	if (base) crumbs.push({ items: [{ kind: "file", file: base }] });
 
 	const config = getCategoryBreadcrumbConfig(app, file);
 	if (!config) return crumbs;
 
-	const seen = new Set(crumbs.flatMap((crumb) => crumb.files.map((f) => f.path)));
+	const seen = new Set(crumbs.flatMap((crumb) => crumb.items.map(crumbItemKey)));
 	for (const raw of config.ancestors) {
 		const { property, all, separator } = normalizeAncestor(raw);
-		const notes = getLinkedNotes(app, file, property);
-		const selected = all ? notes : notes.slice(0, 1);
-		const newFiles = selected.filter((note) => !seen.has(note.path));
-		if (newFiles.length === 0) continue;
-		crumbs.push({ files: newFiles, separator });
-		for (const note of newFiles) seen.add(note.path);
+		const items = getLinkedNoteItems(app, file, property);
+		const selected = all ? items : items.slice(0, 1);
+		const newItems = selected.filter((item) => !seen.has(crumbItemKey(item)));
+		if (newItems.length === 0) continue;
+		crumbs.push({ items: newItems, separator });
+		for (const item of newItems) seen.add(crumbItemKey(item));
 	}
 	return crumbs;
 }

@@ -38,7 +38,7 @@ function resolveCrumbs(
 		);
 		if (parent) parents.push(parent);
 	}
-	return parents.map((file) => ({ files: [file] }));
+	return parents.map((file) => ({ items: [{ kind: "file", file }] }));
 }
 
 /**
@@ -73,21 +73,30 @@ export function breadcrumbControl({
 				});
 			} else {
 				for (const crumb of crumbs) {
-					const files = crumb.files.filter(Boolean);
+					const items = crumb.items.filter(Boolean);
 					const innerSeparator = crumb.separator ?? ", ";
-					for (let i = 0; i < files.length; i++) {
+					for (let i = 0; i < items.length; i++) {
 						if (i > 0) {
 							breadcrumbEl.createSpan({
 								cls: "gg-note-context-panel-breadcrumb-inner-separator",
 								text: innerSeparator,
 							});
 						}
-						createNoteLinkEl(
-							breadcrumbEl,
-							context,
-							files[i],
-							"gg-note-context-panel-breadcrumb-parent internal-link",
-						);
+						const item = items[i];
+						if (item.kind === "file") {
+							createNoteLinkEl(
+								breadcrumbEl,
+								context,
+								item.file,
+								"gg-note-context-panel-breadcrumb-parent internal-link",
+							);
+						} else {
+							breadcrumbEl.createSpan({
+								cls: "gg-note-context-panel-breadcrumb-parent is-missing",
+								text: item.label,
+								attr: { title: "Linked note not found" },
+							});
+						}
 					}
 					breadcrumbEl.createSpan({
 						cls: "gg-note-context-panel-breadcrumb-separator",

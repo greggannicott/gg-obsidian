@@ -729,6 +729,12 @@ If your plugin does not need CSS, delete this file.
 	color: var(--text-faint);
 }
 
+.gg-note-context-panel-breadcrumb-parent.is-missing {
+	color: var(--text-faint);
+	font-style: italic;
+	cursor: default;
+}
+
 .gg-note-context-panel .gg-note-context-panel-breadcrumb-inner-separator {
 	color: var(--text-muted);
 	margin: 0 2px;

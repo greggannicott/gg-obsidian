@@ -75,9 +75,12 @@ export function breadcrumbControl({
 				for (const crumb of crumbs) {
 					const items = crumb.items.filter(Boolean);
 					const innerSeparator = crumb.separator ?? ", ";
+					const crumbEl = breadcrumbEl.createSpan({
+						cls: "gg-note-context-panel-breadcrumb-crumb",
+					});
 					for (let i = 0; i < items.length; i++) {
 						if (i > 0) {
-							breadcrumbEl.createSpan({
+							crumbEl.createSpan({
 								cls: "gg-note-context-panel-breadcrumb-inner-separator",
 								text: innerSeparator,
 							});
@@ -85,13 +88,13 @@ export function breadcrumbControl({
 						const item = items[i];
 						if (item.kind === "file") {
 							createNoteLinkEl(
-								breadcrumbEl,
+								crumbEl,
 								context,
 								item.file,
 								"gg-note-context-panel-breadcrumb-parent internal-link",
 							);
 						} else {
-							breadcrumbEl.createSpan({
+							crumbEl.createSpan({
 								cls: "gg-note-context-panel-breadcrumb-parent is-missing",
 								text: item.label,
 								attr: { title: "Linked note not found" },

@@ -25,21 +25,6 @@ import type { CommandNoteAction, LinkNoteAction, ToggleNoteAction } from "../typ
 
 const musicReleaseActions: (CommandNoteAction | ToggleNoteAction | LinkNoteAction)[] = [
 	{
-		id: "artists",
-		label: "Artists",
-		kind: "link",
-		surfaces: ["panel"],
-		panelPlacement: "meta",
-		order: 0,
-		get: (ctx) => {
-			const fm = ctx.app.metadataCache.getFileCache(ctx.target)?.frontmatter;
-			const value = fm?.artists;
-			if (value == null) return null;
-			if (Array.isArray(value)) return value.map(String);
-			return String(value);
-		},
-	},
-	{
 		id: "year",
 		label: "Year",
 		kind: "link",

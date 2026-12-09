@@ -133,6 +133,7 @@ export const CATEGORY_BREADCRUMBS: Record<string, CategoryBreadcrumbConfig> = {
 	Task: { baseVia: "parents", ancestors: ["parents"] },
 	"Project Note": { baseVia: "parents", ancestors: ["parents"] },
 	Song: { ancestors: [{ property: "artists", all: true }, "release"] },
+	"Music Release": { ancestors: [{ property: "artists", all: true }] },
 };
 
 export function getCategoryBreadcrumbConfig(

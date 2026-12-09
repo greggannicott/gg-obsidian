@@ -715,6 +715,13 @@ If your plugin does not need CSS, delete this file.
 	min-width: 0;
 }
 
+.gg-note-context-panel-breadcrumb-crumb {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	min-width: 0;
+}
+
 /* Project name and chevron share the same colour, on the header strip. */
 .gg-note-context-panel .gg-note-context-panel-breadcrumb-parent,
 .gg-note-context-panel .gg-note-context-panel-breadcrumb-separator {
@@ -737,7 +744,8 @@ If your plugin does not need CSS, delete this file.
 
 .gg-note-context-panel .gg-note-context-panel-breadcrumb-inner-separator {
 	color: var(--text-muted);
-	margin: 0 2px;
+	margin-right: 0.35em;
+	white-space: pre;
 }
 
 /* Solid, right-pointing triangle separating the project from the task name. */

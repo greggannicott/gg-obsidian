@@ -39,6 +39,14 @@ export interface NoteActionBase {
 	 */
 	panelPlacement?: "header" | "meta";
 	/**
+	 * Logical source block for panel header rendering. Tag-driven actions use
+	 * "tag" so they can be rendered as a leading group separated from
+	 * category/global actions by a divider.
+	 */
+	block?: "tag" | "default";
+	/** Marks the action as destructive (e.g. delete) for warning styling. */
+	warning?: boolean;
+	/**
 	 * Resolve the note the action operates on. Return null when the action
 	 * doesn't apply to this note (hides the action entirely).
 	 */

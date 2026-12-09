@@ -15,6 +15,10 @@ function placementOf(action: NoteAction): "header" | "meta" {
 	return action.panelPlacement ?? "meta";
 }
 
+function isTagBlockAction(action: NoteAction): boolean {
+	return action.block === "tag";
+}
+
 export function getPanelNoteActions(
 	app: App,
 	file: TFile,
@@ -32,8 +36,25 @@ export function renderHeaderNoteActions(
 	context: NoteContextPanelContext,
 ): boolean {
 	const actions = getPanelNoteActions(context.app, context.file, "header");
+	const tagActions = actions.filter(isTagBlockAction);
+	const otherActions = actions.filter((action) => !isTagBlockAction(action));
+
 	let rendered = false;
-	for (const action of actions) {
+	for (const action of tagActions) {
+		const ctx = resolveActionContext(context.app, context.file, action);
+		if (!ctx) continue;
+		renderHeaderAction(container, ctx, action);
+		rendered = true;
+	}
+
+	if (rendered && otherActions.some((action) => resolveActionContext(context.app, context.file, action))) {
+		container.createSpan({
+			cls: "gg-note-context-panel-header-divider",
+			attr: { "aria-hidden": "true" },
+		});
+	}
+
+	for (const action of otherActions) {
 		const ctx = resolveActionContext(context.app, context.file, action);
 		if (!ctx) continue;
 		renderHeaderAction(container, ctx, action);
@@ -72,8 +93,10 @@ function renderHeaderAction(
 	action: NoteAction,
 ): void {
 	if (action.kind === "link") return;
+	const classes = ["gg-note-context-panel-header-action", "gg-note-context-panel-action--header"];
+	if (action.warning) classes.push("gg-note-context-panel-action--warning");
 	const btnEl = container.createEl("button", {
-		cls: "gg-note-context-panel-header-action gg-note-context-panel-action--header",
+		cls: classes.join(" "),
 	});
 	if (action.icon) {
 		const iconEl = btnEl.createSpan({
@@ -225,8 +248,10 @@ function renderMetaAction(
 			});
 		}
 	} else if (action.kind === "command") {
+		const classes = ["gg-note-context-panel-control-value"];
+		if (action.warning) classes.push("gg-note-context-panel-action--warning");
 		const btnEl = controlEl.createEl("button", {
-			cls: "gg-note-context-panel-control-value",
+			cls: classes.join(" "),
 			text: action.label,
 		});
 		if (action.icon) {

@@ -1,5 +1,5 @@
-import { getInboxTriageActions } from "./inbox-triage-actions";
-import { TriageView, TriageAction } from "./triage-view";
+import { inboxTriageActions } from "../note-actions/definitions/inbox-triage";
+import { TriageView, TriageActionDef } from "./triage-view";
 
 export const INBOX_TRIAGE_VIEW_TYPE = "conductor-inbox-triage";
 
@@ -10,9 +10,9 @@ export class InboxTriageView extends TriageView {
 	 * Every action is always rendered. Actions that do not apply to a note (a
 	 * note that is already a task, for example) are disabled instead of hidden,
 	 * so rows keep a consistent set of buttons. The same actions are used by
-	 * the "Triage" submenu on the file context menu.
+	 * the "Triage" submenu on the file context menu and the note context panel.
 	 */
-	protected getActions(): TriageAction[] {
-		return getInboxTriageActions(this.app);
+	protected getActions(): TriageActionDef[] {
+		return inboxTriageActions;
 	}
 }

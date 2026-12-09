@@ -772,6 +772,21 @@ If your plugin does not need CSS, delete this file.
 	line-height: 1;
 }
 
+.gg-note-context-panel-header-divider {
+	width: 1px;
+	height: 16px;
+	background-color: var(--background-modifier-border);
+	flex: 0 0 auto;
+}
+
+.gg-note-context-panel-header-action.gg-note-context-panel-action--warning:hover {
+	color: var(--text-error);
+}
+
+.gg-note-context-panel-header-action.is-active {
+	color: var(--text-accent);
+}
+
 .gg-note-context-panel-choice--icon {
 	font-size: var(--font-ui-medium);
 	line-height: 1;

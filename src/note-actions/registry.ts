@@ -1,8 +1,9 @@
 import { App, TFile } from "obsidian";
 
-import { isFileCategory } from "../utilities";
+import { fileHasTag, isFileCategory } from "../utilities";
 import type { NoteAction } from "./types";
 import { resolveActionContext } from "./types";
+import { inboxTriageActions } from "./definitions/inbox-triage";
 import { ratingAction } from "./definitions/rating";
 import { musicReleaseActions } from "./definitions/music-release";
 import { taskActions } from "./definitions/task";
@@ -22,10 +23,34 @@ const CATEGORY_ACTIONS: Record<string, NoteAction[]> = {
 	Task: taskActions,
 };
 
+/**
+ * Tag -> declared Note Actions. A tag-driven source is evaluated after the note
+ * is known to carry the tag (frontmatter or inline). Only #inbox is registered
+ * for now; more tags can be added here without new plumbing.
+ */
+const TAG_ACTIONS: Record<string, NoteAction[]> = {
+	inbox: inboxTriageActions,
+};
+
+function hasTag(app: App, file: TFile, tagName: string): boolean {
+	return (
+		fileHasTag(app, file, tagName) ||
+		app.metadataCache
+			.getFileCache(file)
+			?.tags?.some((tag) => tag.tag === `#${tagName}`) === true
+	);
+}
+
 export function getNoteActionsForFile(app: App, file: TFile): NoteAction[] {
-	// Category actions first so category-specific metadata (e.g. Artists, Year)
-	// renders before global ones (e.g. Rating).
+	// Tag-driven actions first so they form a leading block (e.g. inbox triage)
+	// ahead of category/global actions. Category actions come before globals so
+	// category-specific metadata (e.g. Artists, Year) renders before global ones.
 	const candidates: NoteAction[] = [];
+	for (const [tag, actions] of Object.entries(TAG_ACTIONS)) {
+		if (hasTag(app, file, tag)) {
+			candidates.push(...actions);
+		}
+	}
 	for (const [category, actions] of Object.entries(CATEGORY_ACTIONS)) {
 		if (isFileCategory(app, file, category)) {
 			candidates.push(...actions);

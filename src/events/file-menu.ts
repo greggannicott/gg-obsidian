@@ -63,19 +63,8 @@ import {
 	isNoteConvertibleToSong,
 } from "../commands/convert-note-to-song";
 import { openRelatedLinearTicketForFile } from "../commands/linear";
-import { getInboxTriageActions } from "../base-views/inbox-triage-actions";
 import { getNoteActionsForFile, resolveActionContext } from "../note-actions/registry";
 import type { NoteAction, NoteActionContext } from "../note-actions/types";
-
-/** Notes can carry #inbox in frontmatter or as an inline tag. */
-function hasInboxTag(app: App, file: TFile): boolean {
-	return (
-		fileHasTag(app, file, "inbox") ||
-		app.metadataCache
-			.getFileCache(file)
-			?.tags?.some((tag) => tag.tag === "#inbox") === true
-	);
-}
 
 function renderMenuAction(
 	container: any,
@@ -98,6 +87,7 @@ function renderMenuAction(
 		container.addItem((item: any) => {
 			item.setTitle(action.label);
 			if (action.icon) item.setIcon(action.icon);
+			if (action.warning) item.setWarning?.(true);
 			if (action.enabled && !action.enabled(ctx)) {
 				item.setDisabled(true);
 			}
@@ -345,33 +335,5 @@ export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
 			});
 		}
 
-		// Only inbox notes get the triage submenu, so other file menus are
-		// unaffected when the view uses Obsidian's built-in menu.
-		if (hasInboxTag(app, file)) {
-			menu.addItem((item) => {
-				// Leave the section unset so Triage sits with the other
-				// Conductor items (e.g. "Move to References").
-				item.setTitle("Triage").setIcon("inbox");
-				const submenu = (item as any).setSubmenu() as Menu;
-				for (const action of getInboxTriageActions(app)) {
-					const rawTitle = action.menuTitle ?? action.tooltip;
-					const title =
-						typeof rawTitle === "function"
-							? rawTitle(file)
-							: rawTitle;
-					submenu.addItem((subItem) => {
-						subItem
-							.setTitle(title)
-							.setIcon(action.icon)
-							.setDisabled(action.disabled?.(file) ?? false)
-							.setWarning(action.warning ?? false)
-							.setChecked(action.active?.(file) ?? false)
-							.onClick(() => {
-								void action.run(file);
-							});
-					});
-				}
-			});
-		}
 	};
 }

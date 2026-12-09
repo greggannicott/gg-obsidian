@@ -12,6 +12,8 @@ import type { Value } from "obsidian";
 
 import { getNoteTitle } from "../utilities";
 import { showFileContextMenu } from "./file-context-menu";
+import type { NoteAction } from "../note-actions/types";
+import { resolveActionContext } from "../note-actions/registry";
 
 export interface TriageAction {
 	icon: IconName;
@@ -24,6 +26,67 @@ export interface TriageAction {
 	// so the view and context menu can reflect the current state.
 	active?: (file: TFile) => boolean;
 	run: (file: TFile) => void | Promise<void>;
+}
+
+export type TriageActionDef = TriageAction | NoteAction;
+
+interface NormalizedTriageAction {
+	icon?: string;
+	tooltip: string;
+	cls?: string;
+	warning?: boolean;
+	disabled: boolean;
+	active: boolean;
+	run: () => void | Promise<void>;
+}
+
+function normalizeAction(
+	app: any,
+	file: TFile,
+	action: TriageActionDef,
+): NormalizedTriageAction | null {
+	// NoteAction (has kind)
+	if ((action as NoteAction).kind) {
+		const na = action as NoteAction;
+		const ctx = resolveActionContext(app, file, na);
+		if (!ctx) return null;
+		if (na.kind === "link" || na.kind === "choice") return null;
+		const tooltip = na.label;
+		const warning = na.warning ?? false;
+		if (na.kind === "toggle") {
+			const isOn = na.get(ctx);
+			return {
+				icon: na.icon,
+				tooltip,
+				warning,
+				disabled: false,
+				active: isOn,
+				run: () => na.set(ctx, !na.get(ctx)),
+			};
+		}
+		// command
+		const disabled = na.enabled ? !na.enabled(ctx) : false;
+		return {
+			icon: na.icon,
+			tooltip,
+			warning,
+			disabled,
+			active: false,
+			run: () => na.run(ctx),
+		};
+	}
+
+	const ta = action as TriageAction;
+	const tooltip = typeof ta.tooltip === "function" ? ta.tooltip(file) : ta.tooltip;
+	return {
+		icon: ta.icon,
+		tooltip,
+		cls: ta.cls,
+		warning: ta.warning ?? false,
+		disabled: ta.disabled?.(file) ?? false,
+		active: ta.active?.(file) ?? false,
+		run: () => ta.run(file),
+	};
 }
 
 export abstract class TriageView extends BasesView {
@@ -39,7 +102,7 @@ export abstract class TriageView extends BasesView {
 		this.render();
 	}
 
-	protected abstract getActions(): TriageAction[];
+	protected abstract getActions(): TriageActionDef[];
 
 	private render(): void {
 		this.containerEl.empty();
@@ -134,32 +197,29 @@ export abstract class TriageView extends BasesView {
 		});
 		const actions = this.getActions();
 		for (const action of actions) {
+			const normalized = normalizeAction(this.app, file, action);
+			if (!normalized) continue;
+			const classes = [
+				"clickable-icon",
+				"conductor-triage-action",
+				normalized.cls,
+				normalized.warning ? "conductor-triage-action--delete" : undefined,
+			].filter(Boolean);
 			const buttonEl = actionsEl.createEl("button", {
-				cls: [
-					"clickable-icon",
-					"conductor-triage-action",
-					action.cls,
-				]
-					.filter(Boolean)
-					.join(" "),
+				cls: classes.join(" "),
 			});
-			setIcon(buttonEl, action.icon);
-			const tooltipText =
-				typeof action.tooltip === "function"
-					? action.tooltip(file)
-					: action.tooltip;
-			setTooltip(buttonEl, tooltipText);
-			buttonEl.setAttribute("aria-label", tooltipText);
-			buttonEl.disabled = action.disabled?.(file) ?? false;
-			const isActive = action.active?.(file) ?? false;
-			if (isActive) {
+			if (normalized.icon) setIcon(buttonEl, normalized.icon as IconName);
+			setTooltip(buttonEl, normalized.tooltip);
+			buttonEl.setAttribute("aria-label", normalized.tooltip);
+			buttonEl.disabled = normalized.disabled;
+			if (normalized.active) {
 				buttonEl.classList.add("conductor-triage-action--active");
 			}
-			buttonEl.setAttribute("aria-pressed", String(isActive));
+			buttonEl.setAttribute("aria-pressed", String(normalized.active));
 			buttonEl.addEventListener("click", (evt) => {
 				evt.preventDefault();
 				evt.stopPropagation();
-				void action.run(file);
+				void normalized.run();
 			});
 		}
 	}

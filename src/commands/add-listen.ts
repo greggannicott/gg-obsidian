@@ -92,11 +92,6 @@ export const showAddListen = async (app: App): Promise<void> => {
 
 export const addListen = async (app: App, file: TFile): Promise<void> => {
 	let listenCount: number | null = null;
-	await app.fileManager.processFrontMatter(file, (fm) => {
-		fm["listens"] = (fm["listens"] ?? 0) + 1;
-		listenCount =
-			typeof fm["listens"] === "number" ? fm["listens"] : null;
-	});
 
 	const now = new Date();
 	const dateTime = formatDateTime(now);
@@ -135,6 +130,14 @@ export const addListen = async (app: App, file: TFile): Promise<void> => {
 		items: formatOptions,
 		placeholder: "Select a format...",
 		getText: (item) => item.replace(/^\[\[|\]\]$/g, "").trim(),
+	});
+
+	if (!format) return;
+
+	await app.fileManager.processFrontMatter(file, (fm) => {
+		fm["listens"] = (fm["listens"] ?? 0) + 1;
+		listenCount =
+			typeof fm["listens"] === "number" ? fm["listens"] : null;
 	});
 
 	// Must be resolved before markBacklogItemsListened below, which flips

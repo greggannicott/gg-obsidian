@@ -1,0 +1,115 @@
+import { App, TFile } from "obsidian";
+import { ConductorSelectorModal } from "./conductor-selector-modal";
+import {
+	getFilesWithCategory,
+	isFileType,
+} from "./utilities";
+import {
+	getYouTubeVideo,
+	searchYouTubeVideos,
+	YouTubeVideo,
+} from "./bff";
+import { waitForVaultFile } from "./songs";
+
+const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{6,}$/;
+
+export function extractYouTubeVideoId(text: string): string | null {
+	const trimmed = (text ?? "").trim();
+	if (!trimmed) return null;
+	if (YOUTUBE_VIDEO_ID_RE.test(trimmed)) return trimmed;
+
+	let url: URL;
+	try {
+		url = new URL(trimmed);
+	} catch {
+		return null;
+	}
+	const host = url.hostname.toLowerCase();
+	const path = url.pathname.replace(/^\/+/, "");
+	if (host.includes("youtu.be")) {
+		const id = path.split("/")[0];
+		return YOUTUBE_VIDEO_ID_RE.test(id) ? id : null;
+	}
+	if (host.includes("youtube.com") || host.includes("youtube-nocookie.com")) {
+		const v = url.searchParams.get("v");
+		if (v && YOUTUBE_VIDEO_ID_RE.test(v)) return v;
+		for (const prefix of ["shorts/", "live/", "embed/", "v/"]) {
+			if (path.startsWith(prefix)) {
+				const id = path.slice(prefix.length).split("/")[0];
+				if (YOUTUBE_VIDEO_ID_RE.test(id)) return id;
+			}
+		}
+	}
+	return null;
+}
+
+export function canonicalYouTubeUrl(id: string): string {
+	return `https://www.youtube.com/watch?v=${id}`;
+}
+
+export function getVideoNotesBySource(app: App): Map<string, TFile> {
+	const byUrl = new Map<string, TFile>();
+	for (const file of getFilesWithCategory(app, "Clipping")) {
+		if (!isFileType(app, file, "Video")) continue;
+		const fm = app.metadataCache.getFileCache(file)?.frontmatter;
+		const source =
+			(typeof fm?.source === "string" && fm.source.trim()) ||
+			(typeof fm?.media_link === "string" && fm.media_link.trim()) ||
+			"";
+		if (!source) continue;
+		const id = extractYouTubeVideoId(source);
+		const key = id ? canonicalYouTubeUrl(id) : source.trim();
+		if (!byUrl.has(key)) byUrl.set(key, file);
+	}
+	return byUrl;
+}
+
+const YOUTUBE_SEARCH_MIN_LENGTH = 3;
+const YOUTUBE_SEARCH_DEBOUNCE_MS = 500;
+const YOUTUBE_SEARCH_LIMIT = 20;
+
+export function videoPickerOptions(
+	app: App,
+	overrides: { inVault?: Map<string, TFile> } & Partial<Parameters<typeof ConductorSelectorModal.show>[1]> = {},
+): Parameters<typeof ConductorSelectorModal.show>[1] {
+	const inVault = overrides.inVault ?? getVideoNotesBySource(app);
+	const { inVault: _inVault, ...rest } = overrides;
+
+	return {
+		items: [],
+		placeholder: "Search YouTube for a video…",
+		emptyText: `Type at least ${YOUTUBE_SEARCH_MIN_LENGTH} characters or paste a YouTube URL`,
+		searchItems: (query: string) => {
+			const id = extractYouTubeVideoId(query);
+			if (id) {
+				return getYouTubeVideo(id).then((v) => [v]);
+			}
+			return searchYouTubeVideos(query, YOUTUBE_SEARCH_LIMIT);
+		},
+		searchMinLength: YOUTUBE_SEARCH_MIN_LENGTH,
+		searchDebounceMs: YOUTUBE_SEARCH_DEBOUNCE_MS,
+		getText: (video: YouTubeVideo) => video.title,
+		getSubtext: (video: YouTubeVideo) => video.channel ?? null,
+		getCover: (video: YouTubeVideo) => video.thumbnailUrl ?? null,
+		getMeta: (video: YouTubeVideo) =>
+			[video.publishedAt ?? "", video.durationReadable ?? ""]
+				.filter(Boolean)
+				.map((value) => ({ value })),
+		getBadges: (video: YouTubeVideo) =>
+			inVault.has(canonicalYouTubeUrl(video.id)) ? ["In vault"] : [],
+		busyMessage: "Creating YouTube video note…",
+		...rest,
+	};
+}
+
+export function showVideoPicker(
+	app: App,
+	overrides: { inVault?: Map<string, TFile> } & Partial<Parameters<typeof ConductorSelectorModal.show>[1]> = {},
+): Promise<YouTubeVideo | null> {
+	return ConductorSelectorModal.show(
+		app,
+		videoPickerOptions(app, overrides),
+	) as Promise<YouTubeVideo | null>;
+}
+
+export { waitForVaultFile };

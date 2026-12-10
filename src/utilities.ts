@@ -75,6 +75,14 @@ export async function copyToClipboard(text: string): Promise<void> {
 	}
 }
 
+export async function readClipboardText(): Promise<string> {
+	try {
+		return await navigator.clipboard.readText();
+	} catch {
+		return "";
+	}
+}
+
 export function getFilesFromProjectsFolderWithCategory(app: App, category: string): TFile[] {
 	const files = app.vault.getMarkdownFiles();
 	const filesInProjectFolder = files.filter(

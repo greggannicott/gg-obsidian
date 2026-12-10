@@ -248,6 +248,182 @@ export async function getPlaylist(
 	};
 }
 
+// --- YouTube video notes ---
+
+export type YouTubeVideo = {
+	id: string;
+	title: string;
+	channel?: string;
+	description?: string;
+	thumbnailUrl?: string;
+	publishedAt?: string;
+	duration?: string;
+	durationReadable?: string;
+	url: string;
+	notePath?: string;
+};
+
+export class YouTubeVideoAlreadyExistsError extends Error {
+	readonly notePath: string;
+
+	constructor(notePath: string) {
+		super(
+			notePath
+				? `A YouTube video note already exists at ${notePath}`
+				: "A YouTube video note already exists for this video",
+		);
+		this.name = "YouTubeVideoAlreadyExistsError";
+		this.notePath = notePath;
+	}
+}
+
+export type CreateYouTubeVideoNoteResult = {
+	notePath: string;
+	channelNotePath?: string;
+	video: YouTubeVideo;
+};
+
+export async function searchYouTubeVideos(
+	query: string,
+	limit = 20,
+): Promise<YouTubeVideo[]> {
+	const params = new URLSearchParams({ q: query, limit: String(limit) });
+	let response: Response;
+	try {
+		response = await fetch(`${baseUrl}/pkm/youtube/videos/search?${params}`, {
+			method: "GET",
+			headers: { Accept: "application/json" },
+		});
+	} catch (error) {
+		throw new Error(
+			`could not reach the BFF at ${baseUrl}: ${errorMessage(error)}`,
+		);
+	}
+
+	if (!response.ok) {
+		let detail = "";
+		try {
+			const body = (await response.json()) as { error?: unknown } | null;
+			if (typeof body?.error === "string") detail = `: ${body.error}`;
+		} catch {
+			// No JSON body.
+		}
+		throw new Error(
+			`BFF returned ${response.status} ${response.statusText}${detail}`,
+		);
+	}
+
+	let body: unknown;
+	try {
+		body = await response.json();
+	} catch {
+		throw new Error("BFF returned an invalid search response");
+	}
+	if (!Array.isArray(body)) {
+		throw new Error("BFF returned an invalid search response");
+	}
+	return body as YouTubeVideo[];
+}
+
+export async function getYouTubeVideo(videoId: string): Promise<YouTubeVideo> {
+	let response: Response;
+	try {
+		response = await fetch(`${baseUrl}/pkm/youtube/videos/${encodeURIComponent(videoId)}`, {
+			method: "GET",
+			headers: { Accept: "application/json" },
+		});
+	} catch (error) {
+		throw new Error(
+			`could not reach the BFF at ${baseUrl}: ${errorMessage(error)}`,
+		);
+	}
+
+	if (response.status === 404) {
+		throw new Error("YouTube video not found or unavailable");
+	}
+	if (!response.ok) {
+		let detail = "";
+		try {
+			const body = (await response.json()) as { error?: unknown } | null;
+			if (typeof body?.error === "string") detail = `: ${body.error}`;
+		} catch {
+			// No JSON body.
+		}
+		throw new Error(
+			`BFF returned ${response.status} ${response.statusText}${detail}`,
+		);
+	}
+
+	let body: unknown;
+	try {
+		body = await response.json();
+	} catch {
+		throw new Error("BFF returned an invalid video response");
+	}
+	return body as YouTubeVideo;
+}
+
+export async function createYouTubeVideoNote(
+	videoUrl: string,
+): Promise<CreateYouTubeVideoNoteResult> {
+	let response: Response;
+	try {
+		response = await fetch(`${baseUrl}/pkm/videos`, {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				Accept: "application/json",
+			},
+			body: JSON.stringify({ url: videoUrl }),
+		});
+	} catch (error) {
+		throw new Error(
+			`could not reach the BFF at ${baseUrl}: ${errorMessage(error)}`,
+		);
+	}
+
+	if (response.status === 409) {
+		const body = await response.json().catch(() => null);
+		const notePath = (body as { notePath?: unknown } | null)?.notePath;
+		throw new YouTubeVideoAlreadyExistsError(
+			typeof notePath === "string" ? notePath : "",
+		);
+	}
+
+	if (!response.ok) {
+		let detail = "";
+		try {
+			const body = (await response.json()) as { error?: unknown } | null;
+			if (typeof body?.error === "string") detail = `: ${body.error}`;
+		} catch {
+			// No JSON body.
+		}
+		throw new Error(
+			`BFF returned ${response.status} ${response.statusText}${detail}`,
+		);
+	}
+
+	let body: unknown;
+	try {
+		body = await response.json();
+	} catch {
+		throw new Error("BFF returned an invalid video response");
+	}
+
+	const notePath = (body as { notePath?: unknown } | null)?.notePath;
+	if (typeof notePath !== "string" || !notePath) {
+		throw new Error("BFF returned an invalid video response");
+	}
+	const channelNotePath = (body as { channelNotePath?: unknown } | null)?.channelNotePath;
+	const video = (body as { video?: unknown } | null)?.video;
+	return {
+		notePath,
+		channelNotePath:
+			typeof channelNotePath === "string" ? channelNotePath : undefined,
+		video: video as YouTubeVideo,
+	};
+}
+
 function errorMessage(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }

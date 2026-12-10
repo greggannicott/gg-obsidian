@@ -101,7 +101,7 @@ export async function searchSongs(
 	const params = new URLSearchParams({ q: query, limit: String(limit) });
 	let response: Response;
 	try {
-		response = await fetch(`${baseUrl}/pkm/songs/search?${params}`, {
+		response = await fetch(`${baseUrl}/pkm/spotify/songs/search?${params}`, {
 			method: "GET",
 			headers: { Accept: "application/json" },
 		});
@@ -196,7 +196,7 @@ export async function getPlaylist(
 	let response: Response;
 	try {
 		response = await fetch(
-			`${baseUrl}/pkm/playlists/${encodeURIComponent(playlistId)}`,
+			`${baseUrl}/pkm/spotify/playlists/${encodeURIComponent(playlistId)}`,
 			{
 				method: "GET",
 				headers: { Accept: "application/json" },

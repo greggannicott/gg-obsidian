@@ -22,6 +22,7 @@ import { createMeeting } from "./commands/create-meeting";
 import { createEpic } from "./commands/create-epic";
 import { createSongNote } from "./commands/create-song-note";
 import { createYouTubeVideoNote } from "./commands/create-youtube-video-note";
+import { createYouTubeVideoNoteFromLiked } from "./commands/create-youtube-video-note-from-liked";
 import { openGeneralRotationPlaylistNote } from "./commands/create-song-note-from-general-rotation";
 import {
 	convertNoteToSong,
@@ -514,6 +515,11 @@ export default class ConductorObsidian extends Plugin {
 			id: "create-youtube-video-note",
 			name: "Create YouTube Video Note",
 			callback: () => void createYouTubeVideoNote(this.app),
+		});
+		this.addCommand({
+			id: "create-youtube-video-note-from-liked",
+			name: "Create YouTube Video Note from Liked Videos",
+			callback: () => void createYouTubeVideoNoteFromLiked(this.app),
 		});
 
 		this.addCommand({

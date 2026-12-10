@@ -1,4 +1,4 @@
-import { App, TFile } from "obsidian";
+import { App, Notice, TFile } from "obsidian";
 import { ConductorSelectorModal } from "./conductor-selector-modal";
 import {
 	getFilesWithCategory,
@@ -7,8 +7,12 @@ import {
 import {
 	getYouTubeVideo,
 	searchYouTubeVideos,
+	getLikedYouTubeVideos,
+	createYouTubeVideoNote as createYouTubeVideoNoteRequest,
 	YouTubeVideo,
+	YouTubeVideoAlreadyExistsError,
 } from "./bff";
+import { moment } from "obsidian";
 import { waitForVaultFile } from "./songs";
 
 const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{6,}$/;
@@ -110,6 +114,102 @@ export function showVideoPicker(
 		app,
 		videoPickerOptions(app, overrides),
 	) as Promise<YouTubeVideo | null>;
+}
+
+export function likedVideoPickerOptions(
+	app: App,
+	overrides: { inVault?: Map<string, TFile> } & Partial<Parameters<typeof ConductorSelectorModal.show>[1]> = {},
+): Parameters<typeof ConductorSelectorModal.show>[1] {
+	const inVault = overrides.inVault ?? getVideoNotesBySource(app);
+	const { inVault: _inVault, ...rest } = overrides;
+
+	return {
+		items: [],
+		loadItems: async () => getLikedYouTubeVideos(50),
+		loadingText: "Loading liked videos…",
+		placeholder: "Liked videos",
+		emptyText: "No liked videos found",
+		getText: (video: YouTubeVideo) => video.title,
+		getSubtext: (video: YouTubeVideo) => video.channel ?? null,
+		getCover: (video: YouTubeVideo) => video.thumbnailUrl ?? null,
+		getMeta: (video: YouTubeVideo) => {
+			const meta: { value: string }[] = [];
+			if (video.likedAt) {
+				try {
+					meta.push({ value: `Liked ${moment(video.likedAt).format("D MMM YYYY")}` });
+				} catch {
+					meta.push({ value: `Liked ${video.likedAt}` });
+				}
+			}
+			if (video.durationReadable) meta.push({ value: video.durationReadable });
+			return meta.length ? meta : null;
+		},
+		getBadges: (video: YouTubeVideo) =>
+			inVault.has(canonicalYouTubeUrl(video.id)) || video.notePath ? ["In vault"] : [],
+		busyMessage: "Creating YouTube video note…",
+		sortItems: (a: YouTubeVideo, b: YouTubeVideo) =>
+			(b.likedAt ?? "").localeCompare(a.likedAt ?? ""),
+		...rest,
+	};
+}
+
+export function showLikedVideoPicker(
+	app: App,
+	overrides: { inVault?: Map<string, TFile> } & Partial<Parameters<typeof ConductorSelectorModal.show>[1]> = {},
+): Promise<YouTubeVideo | null> {
+	return ConductorSelectorModal.show(
+		app,
+		likedVideoPickerOptions(app, overrides),
+	) as Promise<YouTubeVideo | null>;
+}
+
+export async function openOrCreateVideoNote(
+	app: App,
+	video: YouTubeVideo,
+	inVault: Map<string, TFile>,
+): Promise<boolean> {
+	const existing = inVault.get(canonicalYouTubeUrl(video.id)) ??
+		(video.notePath ? app.vault.getAbstractFileByPath(video.notePath) as TFile | null : null);
+	if (existing instanceof TFile) {
+		await app.workspace.getLeaf(false).openFile(existing);
+		new Notice(`YouTube video note already exists: ${existing.basename}`);
+		return true;
+	}
+
+	try {
+		const result = await createYouTubeVideoNoteRequest(video.url);
+		const file = await waitForVaultFile(app, result.notePath);
+		if (!file) {
+			new Notice(
+				`YouTube video note was created at ${result.notePath} but could not be opened.`,
+			);
+			return true;
+		}
+		await app.workspace.getLeaf(false).openFile(file);
+		new Notice(`YouTube video note created: ${file.basename}`);
+		return true;
+	} catch (error) {
+		if (error instanceof YouTubeVideoAlreadyExistsError) {
+			const existingFile = error.notePath
+				? app.vault.getFileByPath(error.notePath)
+				: null;
+			if (existingFile) {
+				await app.workspace.getLeaf(false).openFile(existingFile);
+				new Notice(
+					`YouTube video note already exists: ${existingFile.basename}`,
+				);
+			} else {
+				new Notice(error.message);
+			}
+			return true;
+		}
+		new Notice(
+			`Could not create YouTube video note: ${
+				error instanceof Error ? error.message : String(error)
+			}`,
+		);
+		return false;
+	}
 }
 
 export { waitForVaultFile };

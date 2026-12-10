@@ -257,6 +257,7 @@ export type YouTubeVideo = {
 	description?: string;
 	thumbnailUrl?: string;
 	publishedAt?: string;
+	likedAt?: string;
 	duration?: string;
 	durationReadable?: string;
 	url: string;
@@ -361,6 +362,47 @@ export async function getYouTubeVideo(videoId: string): Promise<YouTubeVideo> {
 		throw new Error("BFF returned an invalid video response");
 	}
 	return body as YouTubeVideo;
+}
+
+export async function getLikedYouTubeVideos(
+	limit = 50,
+): Promise<YouTubeVideo[]> {
+	const params = new URLSearchParams({ limit: String(limit) });
+	let response: Response;
+	try {
+		response = await fetch(`${baseUrl}/pkm/youtube/videos/liked?${params}`, {
+			method: "GET",
+			headers: { Accept: "application/json" },
+		});
+	} catch (error) {
+		throw new Error(
+			`could not reach the BFF at ${baseUrl}: ${errorMessage(error)}`,
+		);
+	}
+
+	if (!response.ok) {
+		let detail = "";
+		try {
+			const body = (await response.json()) as { error?: unknown } | null;
+			if (typeof body?.error === "string") detail = `: ${body.error}`;
+		} catch {
+			// No JSON body.
+		}
+		throw new Error(
+			`BFF returned ${response.status} ${response.statusText}${detail}`,
+		);
+	}
+
+	let body: unknown;
+	try {
+		body = await response.json();
+	} catch {
+		throw new Error("BFF returned an invalid response");
+	}
+	if (!Array.isArray(body)) {
+		throw new Error("BFF returned an invalid response");
+	}
+	return body as YouTubeVideo[];
 }
 
 export async function createYouTubeVideoNote(

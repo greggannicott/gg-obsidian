@@ -167,13 +167,15 @@ export async function openOrCreateVideoNote(
 	app: App,
 	video: YouTubeVideo,
 	inVault: Map<string, TFile>,
-): Promise<boolean> {
+	options: { open?: boolean } = {},
+): Promise<TFile | null> {
+	const open = options.open ?? true;
 	const existing = inVault.get(canonicalYouTubeUrl(video.id)) ??
 		(video.notePath ? app.vault.getAbstractFileByPath(video.notePath) as TFile | null : null);
 	if (existing instanceof TFile) {
-		await app.workspace.getLeaf(false).openFile(existing);
-		new Notice(`YouTube video note already exists: ${existing.basename}`);
-		return true;
+		if (open) await app.workspace.getLeaf(false).openFile(existing);
+		new Notice(`YouTube video note already exists: `);
+		return existing;
 	}
 
 	try {
@@ -181,34 +183,35 @@ export async function openOrCreateVideoNote(
 		const file = await waitForVaultFile(app, result.notePath);
 		if (!file) {
 			new Notice(
-				`YouTube video note was created at ${result.notePath} but could not be opened.`,
+				`YouTube video note was created at  but could not be opened.`,
 			);
-			return true;
+			return null;
 		}
-		await app.workspace.getLeaf(false).openFile(file);
-		new Notice(`YouTube video note created: ${file.basename}`);
-		return true;
+		if (open) await app.workspace.getLeaf(false).openFile(file);
+		new Notice(`YouTube video note created: `);
+		return file;
 	} catch (error) {
 		if (error instanceof YouTubeVideoAlreadyExistsError) {
 			const existingFile = error.notePath
 				? app.vault.getFileByPath(error.notePath)
 				: null;
 			if (existingFile) {
-				await app.workspace.getLeaf(false).openFile(existingFile);
+				if (open) await app.workspace.getLeaf(false).openFile(existingFile);
 				new Notice(
-					`YouTube video note already exists: ${existingFile.basename}`,
+					`YouTube video note already exists: `,
 				);
+				return existingFile;
 			} else {
 				new Notice(error.message);
+				return null;
 			}
-			return true;
 		}
 		new Notice(
 			`Could not create YouTube video note: ${
 				error instanceof Error ? error.message : String(error)
 			}`,
 		);
-		return false;
+		return null;
 	}
 }
 

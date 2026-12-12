@@ -2,6 +2,8 @@ import { App, Notice, TFile, moment } from "obsidian";
 import { TextInputModal } from "./text-input-modal";
 import { createFileFromTemplate, sanitizeFileName } from "./utilities";
 
+export type CreateJournalNoteOptions = { open?: boolean };
+
 // Frontmatter as Obsidian hands it to processFrontMatter: the template's
 // properties plus whatever the caller adds.
 type JournalFrontmatter = Record<string, unknown>;
@@ -33,7 +35,9 @@ export async function createJournalNote(
 	app: App,
 	title: string,
 	applyFrontmatter?: (fm: JournalFrontmatter) => void,
+	options: CreateJournalNoteOptions = {},
 ): Promise<TFile | null> {
+	const open = options.open ?? true;
 	const baseName = `${moment().format("YYYY-MM-DD HHmm")} - ${sanitizeFileName(title)}`;
 	const file = await createFileFromTemplate(
 		app,
@@ -53,7 +57,9 @@ export async function createJournalNote(
 		applyFrontmatter?.(fm);
 	});
 
-	app.workspace.getLeaf(false).openFile(file);
+	if (open) {
+		app.workspace.getLeaf(false).openFile(file);
+	}
 	return file;
 }
 
@@ -74,7 +80,7 @@ function getUniqueJournalFileName(app: App, baseName: string): string {
 	let counter = 2;
 	while (app.vault.getFileByPath(`${candidate}.md`)) {
 		candidate = `${baseName} (${counter})`;
-		counter++;
+		counter += 1;
 	}
 	return candidate;
 }

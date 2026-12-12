@@ -18,6 +18,8 @@ import { getArtistNames } from "src/music-release";
 import { getArtistTitle } from "src/artists";
 import { isFileCategory } from "src/utilities";
 
+export type CreateSongNoteOptions = { open?: boolean; replaceSelection?: boolean };
+
 // The artist context of the active note when it is a music note: a release
 // contributes its artists, an artist note its own title. Empty for anything
 // else. Used to seed the song search as "{artist} {selected text}".
@@ -32,7 +34,12 @@ const getMusicArtistPrefix = (app: App, file: TFile | null): string => {
 	return "";
 };
 
-export const createSongNote = async (app: App): Promise<void> => {
+export const createSongNote = async (
+	app: App,
+	options: CreateSongNoteOptions = {},
+): Promise<TFile | null> => {
+	const open = options.open ?? true;
+	const replaceSelection = options.replaceSelection ?? true;
 	const activeView = app.workspace.getActiveViewOfType(MarkdownView);
 	const editor = activeView?.editor ?? null;
 	let selectedText = editor?.getSelection() ?? "";
@@ -59,6 +66,8 @@ export const createSongNote = async (app: App): Promise<void> => {
 		}
 	}
 
+	let capturedFile: TFile | null = null;
+
 	// Replaces the original selection (when there was one) with a link to the
 	// song note, whether it was just created or already existed. The source
 	// note is saved before the active leaf navigates to the song so the edit is
@@ -67,7 +76,8 @@ export const createSongNote = async (app: App): Promise<void> => {
 		file: TFile,
 		message: string,
 	): Promise<void> => {
-		if (editor && selectedRange) {
+		capturedFile = file;
+		if (replaceSelection && editor && selectedRange) {
 			replaceSelectionRangeOrInsert(
 				editor,
 				selectedRange,
@@ -80,7 +90,9 @@ export const createSongNote = async (app: App): Promise<void> => {
 				// Saving is best effort; the edit is still in the buffer.
 			}
 		}
-		await app.workspace.getLeaf(false).openFile(file);
+		if (open) {
+			await app.workspace.getLeaf(false).openFile(file);
+		}
 		new Notice(message);
 	};
 
@@ -156,4 +168,5 @@ export const createSongNote = async (app: App): Promise<void> => {
 			}
 		},
 	});
+	return capturedFile;
 };

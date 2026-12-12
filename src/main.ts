@@ -18,6 +18,7 @@ import { viewMusicCollection } from "./commands/view-music-collection";
 import { viewMusicListeningBacklog } from "./commands/view-music-listening-backlog";
 import { viewTasksCreatedToday } from "./commands/view-tasks-created-today";
 import { createQuote, createQuoteUsingCurrentNoteAsSource } from "./commands/create-quote";
+import { createNote } from "./commands/create-note";
 import { createMeeting } from "./commands/create-meeting";
 import { createEpic } from "./commands/create-epic";
 import { createSongNote } from "./commands/create-song-note";
@@ -59,6 +60,7 @@ import { insertLinkByTopic } from "./commands/insert-link-by-topic";
 import { createJournalNoteForExperiment } from "./commands/create-journal-note-for-experiment";
 import { createJournalNoteForProblem } from "./commands/create-journal-note-for-problem";
 import { createJournalNoteForEpic } from "./commands/create-journal-note-for-epic";
+import { createJournalNote } from "./commands/create-journal-note";
 import { openNoteByTopic } from "./commands/open-note-by-topic";
 import { openTopic } from "./commands/open-topic";
 import { insertLinkByCategory } from "./commands/insert-link-by-category";
@@ -488,6 +490,12 @@ export default class ConductorObsidian extends Plugin {
 		});
 
 		this.addCommand({
+			id: "create-note",
+			name: "Create Note...",
+			callback: () => void createNote(this.app, "palette"),
+		});
+
+		this.addCommand({
 			id: "create-quote-using-current-note-as-source",
 			name: "Create New Quote Using Current Note as Source",
 			callback: () => void createQuoteUsingCurrentNoteAsSource(this.app),
@@ -829,6 +837,12 @@ export default class ConductorObsidian extends Plugin {
 			id: "create-journal-note-for-epic",
 			name: "Create New Journal Note for Epic",
 			callback: () => void createJournalNoteForEpic(this.app),
+		});
+
+		this.addCommand({
+			id: "create-journal-note",
+			name: "Create New Journal Note",
+			callback: () => void createJournalNote(this.app),
 		});
 
 		this.addCommand({

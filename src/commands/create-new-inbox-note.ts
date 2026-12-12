@@ -6,6 +6,8 @@ import {
 	vaultFileExists,
 } from "src/utilities";
 
+export type CreateInboxNoteOptions = { open?: boolean };
+
 function getUniqueInboxFileName(app: App, sanitizedName: string): string {
 	const path = `${sanitizedName}.md`;
 	if (!vaultFileExists(app, path)) {
@@ -25,13 +27,17 @@ function getUniqueInboxFileName(app: App, sanitizedName: string): string {
 	return proposedName;
 }
 
-export const createNewInboxNote = async (app: App): Promise<void> => {
+export const createNewInboxNote = async (
+	app: App,
+	options: CreateInboxNoteOptions = {},
+): Promise<TFile | null> => {
+	const open = options.open ?? false; // default: don't open (current behavior)
 	const result = await TextInputModal.show(app, {
 		title: "Create New Inbox Note",
 		placeholder: "Title\nBody...",
 		multiline: true,
 	});
-	if (result.cancelled) return;
+	if (result.cancelled) return null;
 
 	const lines = result.value.split(/\r?\n/);
 	const title = lines[0]?.trim();
@@ -39,13 +45,13 @@ export const createNewInboxNote = async (app: App): Promise<void> => {
 
 	if (!title) {
 		new Notice("A title is required");
-		return;
+		return null;
 	}
 
 	const sanitizedName = sanitizeFileName(title);
 	if (!sanitizedName) {
 		new Notice("A valid title is required");
-		return;
+		return null;
 	}
 
 	const uniqueName = getUniqueInboxFileName(app, sanitizedName);
@@ -56,7 +62,7 @@ export const createNewInboxNote = async (app: App): Promise<void> => {
 		new Notice(
 			"Failed to create inbox note. Is the 'Inbox' template available?",
 		);
-		return;
+		return null;
 	}
 
 	if (body) {
@@ -66,4 +72,8 @@ export const createNewInboxNote = async (app: App): Promise<void> => {
 	}
 
 	new Notice(`Created inbox note: ${file.basename}`);
+	if (open) {
+		await app.workspace.getLeaf(false).openFile(file);
+	}
+	return file;
 };

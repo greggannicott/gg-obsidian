@@ -9,21 +9,31 @@ import {
 	vaultFileExists,
 } from "src/utilities";
 
+export type CreateProjectOptions = {
+	open?: boolean;
+};
+
 // Creates a project from the standard template with the minimal set of
 // details: a name and a context. Everything else is left for the user to fill
 // in once the note is open.
-export async function createProject(app: App): Promise<void> {
+export async function createProject(
+	app: App,
+	options: CreateProjectOptions = {},
+): Promise<TFile | null> {
+	const open = options.open ?? true;
 	const nameResult = await TextInputModal.show(app, {
 		title: "Create New Project",
 		placeholder: "Enter the project name...",
 	});
-	if (nameResult.cancelled) return;
+	if (nameResult.cancelled) return null;
 
 	const name = sanitizeFileName(nameResult.value);
 	if (!name) {
 		new Notice("A project name is required.");
-		return;
+		return null;
 	}
+
+	let createdFile: TFile | null = null;
 
 	const context = await ConductorSelectorModal.show<Context>(app, {
 		items: [Context.Personal, Context.Work],
@@ -64,12 +74,16 @@ export async function createProject(app: App): Promise<void> {
 				frontmatter["id"] = id;
 			});
 
-			await app.workspace.getLeaf(false).openFile(file);
+			createdFile = file;
+			if (open) {
+				await app.workspace.getLeaf(false).openFile(file);
+			}
 			new Notice(`Created project [${file.basename}] with ID ${id}`);
 			return true;
 		},
 	});
-	if (!context) return;
+	if (!context) return null;
+	return createdFile;
 }
 
 function getUniqueProjectPath(
@@ -78,11 +92,12 @@ function getUniqueProjectPath(
 	name: string,
 ): string {
 	const basePath = `Projects/${context}/${name}`;
-	if (!vaultFileExists(app, `${basePath}.md`)) return `${basePath}.md`;
-
-	let suffix = 1;
-	while (vaultFileExists(app, `${basePath} ${suffix}.md`)) {
-		suffix += 1;
+	if (vaultFileExists(app, `${basePath}.md`)) {
+		let suffix = 1;
+		while (vaultFileExists(app, `${basePath} ${suffix}.md`)) {
+			suffix += 1;
+		}
+		return `${basePath} ${suffix}.md`;
 	}
-	return `${basePath} ${suffix}.md`;
+	return `${basePath}.md`;
 }

@@ -1,4 +1,4 @@
-import { App, Notice } from "obsidian";
+import { App, Notice, TFile } from "obsidian";
 import {
 	showMeetingTypeSelector,
 	MeetingType,
@@ -6,19 +6,25 @@ import {
 import { TextInputModal } from "src/text-input-modal";
 import { createFileFromTemplate } from "src/utilities";
 
-export const createMeeting = async (app: App): Promise<void> => {
+export type CreateMeetingOptions = { open?: boolean };
+
+export const createMeeting = async (
+	app: App,
+	options: CreateMeetingOptions = {},
+): Promise<TFile | null> => {
+	const open = options.open ?? true;
 	const meetingType = await showMeetingTypeSelector(app);
-	if (!meetingType) return;
+	if (!meetingType) return null;
 
 	const { value: meetingName } = await TextInputModal.show(app, {
 		title: "Name of Meeting",
 		placeholder: "Enter meeting name...",
 	});
 
-	const trimmedMeetingName = meetingName.trim();
+	const trimmedMeetingName = (meetingName ?? "").trim();
 	if (!trimmedMeetingName) {
 		new Notice("Meeting name cannot be blank");
-		return;
+		return null;
 	}
 
 	const sanitizedMeetingName = trimmedMeetingName
@@ -26,7 +32,7 @@ export const createMeeting = async (app: App): Promise<void> => {
 		.trim();
 	if (!sanitizedMeetingName) {
 		new Notice("Meeting name cannot be blank");
-		return;
+		return null;
 	}
 
 	const templateName = getMeetingTemplateName(meetingType);
@@ -35,17 +41,18 @@ export const createMeeting = async (app: App): Promise<void> => {
 
 	const file = await createFileFromTemplate(app, filePath, templateName);
 	if (!file) {
-		new Notice(
-			"Failed to create meeting note. Template may be missing.",
-		);
-		return;
+		new Notice("Failed to create meeting note. Template may be missing.");
+		return null;
 	}
 
 	await app.fileManager.processFrontMatter(file, (fm) => {
 		fm["date-of-event"] = "";
 	});
 
-	app.workspace.getLeaf(false).openFile(file);
+	if (open) {
+		app.workspace.getLeaf(false).openFile(file);
+	}
+	return file;
 };
 
 function getMeetingTemplateName(meetingType: MeetingType): string {

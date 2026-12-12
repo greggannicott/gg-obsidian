@@ -1,4 +1,4 @@
-import { App, Notice } from "obsidian";
+import { App, Notice, TFile } from "obsidian";
 import type { Epic } from "src/epics";
 import { promptForOptionalEpic } from "src/choose-epic-modal";
 import { promptForOptionalTaskGroup } from "src/choose-task-group-modal";
@@ -19,7 +19,15 @@ import {
 	TaskStatus,
 } from "src/tasks";
 
-export const showCreateTaskFlow = async (app: App): Promise<void> => {
+export type CreateTaskOptions = {
+	open?: boolean;
+};
+
+export const showCreateTaskFlow = async (
+	app: App,
+	options: CreateTaskOptions = {},
+): Promise<TFile | null> => {
+	const open = options.open ?? true;
 	const activeProject = getActiveProject(app);
 	const filter: ProjectFilters = {
 		or: [
@@ -40,10 +48,10 @@ export const showCreateTaskFlow = async (app: App): Promise<void> => {
 		projects,
 		activeProject?.name,
 	);
-	if (!project) return;
+	if (!project) return null;
 	const epic = await promptForOptionalEpic(app, project.context);
 	const taskGroup = await promptForOptionalTaskGroup(app);
-	await displayTaskNameInput(app, project, epic, taskGroup);
+	return await displayTaskNameInput(app, project, epic, taskGroup, open);
 };
 
 async function displayTaskNameInput(
@@ -51,7 +59,8 @@ async function displayTaskNameInput(
 	selectedProject: Project,
 	epic: Epic | null,
 	taskGroup: string | null,
-): Promise<void> {
+	open: boolean,
+): Promise<TFile | null> {
 	const keybindings: TextInputKeybinding[] = [
 		{
 			id: "shift-enter",
@@ -66,6 +75,7 @@ async function displayTaskNameInput(
 			instruction: "create task",
 		},
 	];
+	let lastCreated: TFile | null = null;
 	await TextInputModal.show(app, {
 		title: "Task Name",
 		placeholder: `Enter task name for project '${selectedProject.name}'...`,
@@ -99,21 +109,25 @@ async function displayTaskNameInput(
 
 			await applyQuestionAnswerToTaskIfProvided(app, task.file, answer);
 			new Notice(`New task [${task.name}] created...`);
-			switch (submitKeybinding) {
-				case "enter":
-					await app.workspace.getLeaf(false).openFile(task.file);
-					break;
-				case "shift-enter":
-					break;
-				default:
-					console.error(
-						`Unknown ConfirmationKeybinding type [${submitKeybinding}]`,
-					);
-					break;
+			lastCreated = task.file;
+			if (open) {
+				switch (submitKeybinding) {
+					case "enter":
+						await app.workspace.getLeaf(false).openFile(task.file);
+						break;
+					case "shift-enter":
+						break;
+					default:
+						console.error(
+							`Unknown ConfirmationKeybinding type [${submitKeybinding}]`,
+						);
+						break;
+				}
 			}
 			return true;
 		},
 	});
+	return lastCreated;
 }
 
 async function applyQuestionAnswerToTaskIfProvided(

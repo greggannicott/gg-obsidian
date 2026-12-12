@@ -170,7 +170,13 @@ const choosePerson = (app: App): Promise<PersonChoice | null> => {
 	});
 };
 
-export const createQuote = async (app: App): Promise<void> => {
+export type CreateQuoteOptions = { open?: boolean };
+
+export const createQuote = async (
+	app: App,
+	options: CreateQuoteOptions = {},
+): Promise<TFile | null> => {
+	const open = options.open ?? true;
 	const activeView = app.workspace.getActiveViewOfType(MarkdownView);
 	const selectedText = activeView?.editor?.getSelection() || "";
 
@@ -180,10 +186,10 @@ export const createQuote = async (app: App): Promise<void> => {
 		value: selectedText || undefined,
 		multiline: true,
 	});
-	if (cancelled) return;
+	if (cancelled) return null;
 
 	const personChoice = await choosePerson(app);
-	if (!personChoice) return;
+	if (!personChoice) return null;
 	const person = personChoice.name;
 
 	const { value: about } = await TextInputModal.show(app, {
@@ -225,9 +231,13 @@ export const createQuote = async (app: App): Promise<void> => {
 		});
 
 		new Notice(`Quote note created: ${fileName}`);
-		app.workspace.getLeaf(false).openFile(file);
+		if (open) {
+			app.workspace.getLeaf(false).openFile(file);
+		}
+		return file;
 	} else {
 		new Notice("Failed to create quote note. Template may be missing.");
+		return null;
 	}
 };
 

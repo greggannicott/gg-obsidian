@@ -1,4 +1,4 @@
-import { App, Notice, MarkdownView } from "obsidian";
+import { App, Notice, MarkdownView, TFile } from "obsidian";
 import {
 	createYouTubeVideoNote as createYouTubeVideoNoteRequest,
 	YouTubeVideo,
@@ -13,7 +13,14 @@ import {
 import { readClipboardText } from "../utilities";
 import { waitForVaultFile } from "../songs";
 
-export const createYouTubeVideoNote = async (app: App): Promise<void> => {
+export type CreateYouTubeVideoNoteOptions = { open?: boolean; replaceSelection?: boolean };
+
+export const createYouTubeVideoNote = async (
+	app: App,
+	options: CreateYouTubeVideoNoteOptions = {},
+): Promise<TFile | null> => {
+	const open = options.open ?? true;
+	const replaceSelection = options.replaceSelection ?? true;
 	const activeView = app.workspace.getActiveViewOfType(MarkdownView);
 	const editor = activeView?.editor;
 	const selectedText = editor?.getSelection() ?? "";
@@ -33,13 +40,18 @@ export const createYouTubeVideoNote = async (app: App): Promise<void> => {
 		if (clipboardUrl) initialValue = clipboard.trim();
 	}
 
+	let capturedFile: TFile | null = null;
+
 	await showVideoPicker(app, {
 		initialValue,
 		inVault,
 		onSelectAsync: async (video: YouTubeVideo) => {
 			const existing = inVault.get(canonicalYouTubeUrl(video.id));
 			if (existing) {
-				await app.workspace.getLeaf(false).openFile(existing);
+				capturedFile = existing;
+				if (open) {
+					await app.workspace.getLeaf(false).openFile(existing);
+				}
 				new Notice(`YouTube video note already exists: ${existing.basename}`);
 				return true;
 			}
@@ -54,7 +66,8 @@ export const createYouTubeVideoNote = async (app: App): Promise<void> => {
 					return true;
 				}
 
-				if (editor && selectedRange && selectedText.trim()) {
+				capturedFile = file;
+				if (replaceSelection && editor && selectedRange && selectedText.trim()) {
 					editor.replaceRange(
 						`[[${file.basename}]]`,
 						selectedRange.anchor,
@@ -67,7 +80,9 @@ export const createYouTubeVideoNote = async (app: App): Promise<void> => {
 					}
 				}
 
-				await app.workspace.getLeaf(false).openFile(file);
+				if (open) {
+					await app.workspace.getLeaf(false).openFile(file);
+				}
 				new Notice(`YouTube video note created: ${file.basename}`);
 				return true;
 			} catch (error) {
@@ -76,7 +91,10 @@ export const createYouTubeVideoNote = async (app: App): Promise<void> => {
 						? app.vault.getFileByPath(error.notePath)
 						: null;
 					if (existingFile) {
-						await app.workspace.getLeaf(false).openFile(existingFile);
+						capturedFile = existingFile;
+						if (open) {
+							await app.workspace.getLeaf(false).openFile(existingFile);
+						}
 						new Notice(
 							`YouTube video note already exists: ${existingFile.basename}`,
 						);
@@ -95,4 +113,5 @@ export const createYouTubeVideoNote = async (app: App): Promise<void> => {
 			}
 		},
 	});
+	return capturedFile;
 };

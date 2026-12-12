@@ -1,20 +1,26 @@
-import { App } from "obsidian";
+import { App, TFile } from "obsidian";
 import { showProblemSelector } from "src/choose-problem-modal";
 import { isNoteProblem } from "src/problems";
 import { createJournalNote, promptJournalNoteTitle } from "src/journal";
 
-export const createJournalNoteForProblem = async (app: App): Promise<void> => {
+export type CreateJournalNoteForProblemOptions = { open?: boolean };
+
+export const createJournalNoteForProblem = async (
+	app: App,
+	options: CreateJournalNoteForProblemOptions = {},
+): Promise<TFile | null> => {
+	const open = options.open ?? true;
 	const activeFile = app.workspace.activeEditor?.file;
 	const preselectedFiles =
 		activeFile && isNoteProblem(app, activeFile) ? [activeFile] : [];
 
 	const problems = await showProblemSelector(app, preselectedFiles);
-	if (problems.length === 0) return;
+	if (problems.length === 0) return null;
 
 	const title = await promptJournalNoteTitle(app);
-	if (!title) return;
+	if (!title) return null;
 
-	await createJournalNote(app, title, (fm) => {
+	return await createJournalNote(app, title, (fm) => {
 		fm.problems = problems.map((problem) => `[[${problem.name}]]`);
-	});
+	}, { open });
 };

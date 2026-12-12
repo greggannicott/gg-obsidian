@@ -19,19 +19,26 @@ import { waitForVaultFile } from "src/songs";
 // (see `go run ./cmd/spotify-auth`) to read it.
 const GENERAL_ROTATION_PLAYLIST_ID = "4WXcFEPl0Vnq1hNOx6OvVG";
 
+export type OpenGeneralRotationPlaylistNoteOptions = { open?: boolean; replaceSelection?: boolean };
+
 export const openGeneralRotationPlaylistNote = async (
 	app: App,
-): Promise<void> => {
+	options: OpenGeneralRotationPlaylistNoteOptions = {},
+): Promise<TFile | null> => {
+	const open = options.open ?? true;
+	let captured: TFile | null = null;
 	const onSelectAsync = async (track: SpotifyPlaylistTrack): Promise<boolean> => {
 		if (track.note) {
 			const file = app.vault.getFileByPath(track.note.notePath);
 			if (file) {
-				await app.workspace.getLeaf(false).openFile(file);
+				if (open) await app.workspace.getLeaf(false).openFile(file);
+				captured = file;
 				return true;
 			}
 			const opened = await waitForVaultFile(app, track.note.notePath);
 			if (opened) {
-				await app.workspace.getLeaf(false).openFile(opened);
+				if (open) await app.workspace.getLeaf(false).openFile(opened);
+				captured = opened;
 				return true;
 			}
 		}
@@ -61,8 +68,9 @@ export const openGeneralRotationPlaylistNote = async (
 				);
 				return true;
 			}
-			await app.workspace.getLeaf(false).openFile(file);
+			if (open) await app.workspace.getLeaf(false).openFile(file);
 			new Notice(`Song note created: ${file.basename}`);
+			captured = file;
 			return true;
 		} catch (error) {
 			if (error instanceof SongAlreadyExistsError) {
@@ -70,10 +78,11 @@ export const openGeneralRotationPlaylistNote = async (
 					? app.vault.getFileByPath(error.notePath)
 					: null;
 				if (existingFile) {
-					await app.workspace.getLeaf(false).openFile(existingFile);
+					if (open) await app.workspace.getLeaf(false).openFile(existingFile);
 					new Notice(
 						`Song note already exists: ${existingFile.basename}`,
 					);
+					captured = existingFile;
 				} else {
 					new Notice(error.message);
 				}
@@ -138,4 +147,5 @@ export const openGeneralRotationPlaylistNote = async (
 		busyMessage: "Creating song note…",
 		onSelectAsync,
 	});
+	return captured;
 };

@@ -1,16 +1,24 @@
-import { App, Notice } from "obsidian";
+import { App, Notice, TFile } from "obsidian";
 import { YouTubeVideo } from "../bff";
 import { getVideoNotesBySource, showLikedVideoPicker, openOrCreateVideoNote } from "../youtube";
 
+export type CreateYouTubeVideoNoteFromLikedOptions = { open?: boolean };
+
 export const createYouTubeVideoNoteFromLiked = async (
 	app: App,
-): Promise<void> => {
+	options: CreateYouTubeVideoNoteFromLikedOptions = {},
+): Promise<TFile | null> => {
+	const open = options.open ?? true;
 	const inVault = getVideoNotesBySource(app);
 
+	let captured: TFile | null = null;
 	await showLikedVideoPicker(app, {
 		inVault,
 		onSelectAsync: async (video: YouTubeVideo) => {
-			return await openOrCreateVideoNote(app, video, inVault);
+			const r = await openOrCreateVideoNote(app, video, inVault, { open });
+			captured = r;
+			return r !== null;
 		},
 	});
+	return captured;
 };

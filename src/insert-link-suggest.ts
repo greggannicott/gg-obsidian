@@ -16,6 +16,10 @@ import { insertTaskLinks } from "./commands/insert-task-links";
 import { insertInboxLink } from "./commands/insert-inbox-link";
 import { insertRecentlyCreatedNote } from "./commands/insert-recently-created-note";
 import { insertExperiment } from "./commands/insert-experiment";
+import type { SelectionRange } from "./editor-utils";
+import { createNote } from "./commands/create-note";
+import { TextInputModal } from "./text-input-modal";
+import { MarkdownView } from "obsidian";
 
 type MenuAction = {
 	kind: "action";
@@ -33,6 +37,7 @@ const MENU: MenuEntry[] = [
 	{ kind: "action", label: "Insert Link by Category", run: (app) => insertLinkByCategory(app) },
 	{ kind: "action", label: "Insert Link by Topic", run: (app) => insertLinkByTopic(app) },
 	DIVIDER,
+	{ kind: "action", label: "Insert New Note", run: (app) => insertCreateNote(app) },
 	{
 		kind: "action",
 		label: "Insert Recently Created Note",
@@ -73,6 +78,50 @@ function isInCodeBlockOrFrontmatter(
 		}
 	}
 	return false;
+}
+
+
+async function insertCreateNote(app: App): Promise<boolean> {
+	const activeView = app.workspace.getActiveViewOfType(MarkdownView);
+	if (!activeView) {
+		new (await import("obsidian")).Notice("No active editor to insert into");
+		return false;
+	}
+	const editor = activeView.editor;
+	const selectedText = editor.getSelection() ?? "";
+	const selectedRange: SelectionRange | null = selectedText
+		? { from: editor.getCursor("from"), to: editor.getCursor("to") }
+		: null;
+
+	const file = await createNote(app, "inline");
+	if (!file) return false;
+
+	const defaultDisplay = selectedText || file.basename;
+	const prompt = await TextInputModal.show(app, {
+		title: "Text to display",
+		placeholder: "Text to display",
+		value: defaultDisplay,
+	});
+	if (prompt.cancelled) return false;
+
+	const displayText = prompt.value.trim() || defaultDisplay;
+	const sanitizedDisplay = displayText.replace(/\|/g, "").replace(/]]/g, "]");
+	const link = sanitizedDisplay === ""
+		? `[[${file.basename}]]`
+		: `[[${file.basename}|${sanitizedDisplay}]]`;
+
+	const { replaceSelectionRangeOrInsert } = await import("./editor-utils");
+	const inserted = replaceSelectionRangeOrInsert(
+		editor,
+		selectedRange,
+		selectedText,
+		link,
+	);
+	if (!inserted) return false;
+
+	new (await import("obsidian")).Notice(`Inserted link to "${sanitizedDisplay || file.basename}"`);
+	await app.workspace.getLeaf("tab").openFile(file);
+	return true;
 }
 
 class ThreeColonsSuggest extends EditorSuggest<MenuEntry> {

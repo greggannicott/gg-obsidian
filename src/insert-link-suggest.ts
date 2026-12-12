@@ -167,7 +167,7 @@ class ThreeColonsSuggest extends EditorSuggest<MenuEntry> {
 			hr.addClass("conductor-inline-selector-divider");
 		}
 		this._lastRenderedGroup = value.group;
-		el.setText(value.label);
+		el.createSpan({ text: value.label });
 	}
 
 	selectSuggestion(value: MenuEntry, evt: MouseEvent | KeyboardEvent): void {

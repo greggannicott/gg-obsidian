@@ -24,37 +24,35 @@ import { MarkdownView } from "obsidian";
 type MenuAction = {
 	kind: "action";
 	label: string;
+	group: number;
 	run: (app: App) => Promise<boolean>;
 };
 
-type MenuEntry = MenuAction | { kind: "divider" };
-
-const DIVIDER: MenuEntry = { kind: "divider" };
+type MenuEntry = MenuAction;
 
 // The entries shown by the `:::` trigger. Hard-coded (not derived from
 // registered commands) so the labels, dividers and ordering stay stable.
 const MENU: MenuEntry[] = [
-	{ kind: "action", label: "Insert Link by Category", run: (app) => insertLinkByCategory(app) },
-	{ kind: "action", label: "Insert Link by Topic", run: (app) => insertLinkByTopic(app) },
-	DIVIDER,
-	{ kind: "action", label: "Insert New Note", run: (app) => insertCreateNote(app) },
+	{ kind: "action", label: "Insert Link by Category", group: 1, run: (app) => insertLinkByCategory(app) },
+	{ kind: "action", label: "Insert Link by Topic", group: 1, run: (app) => insertLinkByTopic(app) },
+	{ kind: "action", label: "Insert New Note", group: 2, run: (app) => insertCreateNote(app) },
 	{
 		kind: "action",
 		label: "Insert Recently Created Note",
+		group: 2,
 		run: (app) => insertRecentlyCreatedNote(app),
 	},
-	{ kind: "action", label: "Insert Inbox Link", run: (app) => insertInboxLink(app) },
+	{ kind: "action", label: "Insert Inbox Link", group: 2, run: (app) => insertInboxLink(app) },
 	{
 		kind: "action",
 		label: "Insert Journal Link",
+		group: 2,
 		run: (app) => insertLinkByCategory(app, { preselectCategory: "Journal" }),
 	},
-	DIVIDER,
-	{ kind: "action", label: "Insert Experiment", run: (app) => insertExperiment(app) },
-	DIVIDER,
-	{ kind: "action", label: "Insert Project", run: (app) => insertProjectLink(app) },
-	{ kind: "action", label: "Insert Tasks", run: (app) => insertTaskLinks(app) },
-	{ kind: "action", label: "Insert Project Note", run: (app) => insertProjectNote(app) },
+	{ kind: "action", label: "Insert Experiment", group: 3, run: (app) => insertExperiment(app) },
+	{ kind: "action", label: "Insert Project", group: 4, run: (app) => insertProjectLink(app) },
+	{ kind: "action", label: "Insert Tasks", group: 4, run: (app) => insertTaskLinks(app) },
+	{ kind: "action", label: "Insert Project Note", group: 4, run: (app) => insertProjectNote(app) },
 ];
 
 function isInCodeBlockOrFrontmatter(
@@ -125,6 +123,7 @@ async function insertCreateNote(app: App): Promise<boolean> {
 }
 
 class ThreeColonsSuggest extends EditorSuggest<MenuEntry> {
+	_lastRenderedGroup: number | null = null;
 	constructor(app: App) {
 		super(app);
 	}
@@ -153,6 +152,7 @@ class ThreeColonsSuggest extends EditorSuggest<MenuEntry> {
 	}
 
 	getSuggestions(context: EditorSuggestContext): MenuEntry[] {
+		this._lastRenderedGroup = null;
 		const q = context.query.toLowerCase();
 		if (q === "") return [...MENU];
 		return MENU.filter(
@@ -162,20 +162,15 @@ class ThreeColonsSuggest extends EditorSuggest<MenuEntry> {
 	}
 
 	renderSuggestion(value: MenuEntry, el: HTMLElement): void {
-		if (value.kind === "divider") {
-			el.addClass("conductor-inline-selector-divider");
-			el.setAttr("aria-disabled", "true");
-			el.createEl("hr", { cls: "conductor-inline-selector-divider-line" });
-			return;
+		if (this._lastRenderedGroup !== null && value.group !== this._lastRenderedGroup) {
+			const hr = el.createEl("hr", { cls: "conductor-inline-selector-divider-line" });
+			hr.addClass("conductor-inline-selector-divider");
 		}
+		this._lastRenderedGroup = value.group;
 		el.setText(value.label);
 	}
 
 	selectSuggestion(value: MenuEntry, evt: MouseEvent | KeyboardEvent): void {
-		if (value.kind === "divider") {
-			evt.preventDefault();
-			return;
-		}
 		const ctx = this.context;
 		if (!ctx) {
 			this.close();

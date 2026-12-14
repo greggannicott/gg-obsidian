@@ -1,0 +1,904 @@
+import { App, TFile, moment } from "obsidian";
+import type { ConductorSelectorOptions } from "../conductor-selector-modal";
+import { artistPickerOptions } from "../choose-artist-modal";
+import { moviePickerOptions } from "../choose-movie-modal";
+import { musicReleasePickerOptions } from "../choose-music-release-modal";
+import { projectSelectorOptions } from "../choose-project-modal";
+import {
+	experimentSelectorOptionsSingle,
+	showExperimentSelectorSingle,
+} from "../choose-experiment-modal";
+import {
+	epicSelectorOptions,
+	EpicChoice,
+	showEpicSelectorSingle,
+} from "../choose-epic-modal";
+import {
+	projectNoteSelectorOptions,
+	ProjectNoteChoice,
+	showProjectNoteSelector,
+} from "../choose-project-note-modal";
+import { getEpics } from "../epics";
+import { getProjects, Project } from "../projects";
+import { getNoteTitle } from "../utilities";
+import { getTopicNamesForNote } from "../topics";
+import {
+	BACKLOG_ITEM_STATUSES,
+	getBacklogItemStatus,
+} from "../backlog";
+import { musicReleaseActions } from "../note-actions/definitions/music-release";
+import { taskActions } from "../note-actions/definitions/task";
+import {
+	getFirstWikilinkValue,
+	getFrontmatterArray,
+	getFrontmatterFlag,
+	getFrontmatterString,
+	getPersonType,
+	linkedNames,
+} from "./frontmatter";
+import type {
+	CategoryDefinition,
+	CategoryDisplayConfig,
+	CategorySelectorDefinition,
+} from "./types";
+
+// Journal basenames look like "2026-08-21 1200 - Title" or
+// "2026-02-15 1232 sprint at the end".
+const JOURNAL_TITLE_PATTERN = /^(\d{4}-\d{2}-\d{2}) (\d{4})(?: - )?(.*)$/;
+
+export const DEFAULT_DISPLAY_CONFIG: CategoryDisplayConfig = {
+	getText: (_app, file) => file.basename,
+	sortItems: (_app, a, b) => a.basename.localeCompare(b.basename),
+};
+
+// --- Display configs ---
+
+const journalConfig: CategoryDisplayConfig = {
+	getText: (_app, file) => {
+		const match = file.basename.match(JOURNAL_TITLE_PATTERN);
+		return match?.[3]?.trim() || file.basename;
+	},
+	getSearchText: (app, file) => {
+		const match = file.basename.match(JOURNAL_TITLE_PATTERN);
+		const title = match?.[3]?.trim() || file.basename;
+		const topics = getTopicNamesForNote(app, file);
+		return topics.length === 0 ? title : `${title} ${topics.join(" ")}`;
+	},
+	getSubtext: (app, file) => {
+		const topics = getTopicNamesForNote(app, file);
+		return topics.join(", ") || null;
+	},
+	sortItems: (_app, a, b) => {
+		const matchA = a.basename.match(JOURNAL_TITLE_PATTERN);
+		const matchB = b.basename.match(JOURNAL_TITLE_PATTERN);
+		if (!matchA || !matchB) return a.basename.localeCompare(b.basename);
+		const sortA = moment(`${matchA[1]} ${matchA[2]}`, "YYYY-MM-DD HHmm").valueOf();
+		const sortB = moment(`${matchB[1]} ${matchB[2]}`, "YYYY-MM-DD HHmm").valueOf();
+		return sortB - sortA;
+	},
+	getGroupings: () => [
+		{
+			id: "day",
+			label: "By Day",
+			buildGroups: (files) => {
+				const groups: { header: string; items: TFile[] }[] = [];
+				let currentDay = "";
+				for (const file of files) {
+					const match = file.basename.match(JOURNAL_TITLE_PATTERN);
+					const dateText = match
+						? moment(match[1]).format("dddd D MMMM YYYY")
+						: "Unknown Date";
+					if (dateText !== currentDay) {
+						currentDay = dateText;
+						groups.push({ header: currentDay, items: [] });
+					}
+					groups[groups.length - 1].items.push(file);
+				}
+				return groups;
+			},
+		},
+	],
+};
+
+type ExperimentKind = "short" | "long" | "other";
+
+const experimentKindOrder: Record<ExperimentKind, number> = {
+	short: 0,
+	long: 1,
+	other: 2,
+};
+
+const experimentKindLabel: Record<ExperimentKind, string> = {
+	short: "Short",
+	long: "Long",
+	other: "Other",
+};
+
+function getExperimentKind(app: App, file: TFile): ExperimentKind {
+	for (const link of getFrontmatterArray(app, file, "type")) {
+		const value = link.replace(/^\[\[|\]\]$/g, "").split("|")[0].trim();
+		if (value === "Short Experiment") return "short";
+		if (value === "Long Experiment") return "long";
+	}
+	return "other";
+}
+
+const experimentConfig: CategoryDisplayConfig = {
+	getText: (_app, file) => file.basename,
+	sortItems: (app, a, b) => {
+		const ka = experimentKindOrder[getExperimentKind(app, a)];
+		const kb = experimentKindOrder[getExperimentKind(app, b)];
+		if (ka !== kb) return ka - kb;
+		return a.basename.localeCompare(b.basename);
+	},
+	getGroupings: (app) => [
+		{
+			id: "type",
+			label: "By Type",
+			buildGroups: (files) => {
+				const buckets = new Map<ExperimentKind, TFile[]>();
+				for (const file of files) {
+					const kind = getExperimentKind(app, file);
+					if (!buckets.has(kind)) buckets.set(kind, []);
+					buckets.get(kind)!.push(file);
+				}
+				return [...buckets.entries()]
+					.sort(([a], [b]) => experimentKindOrder[a] - experimentKindOrder[b])
+					.map(([kind, bucket]) => ({
+						header: experimentKindLabel[kind],
+						items: bucket.sort((x, y) => x.basename.localeCompare(y.basename)),
+					}));
+			},
+		},
+	],
+};
+
+const personConfig: CategoryDisplayConfig = {
+	getText: (_app, file) => file.basename,
+	sortItems: (app, a, b) => {
+		const typeA = getPersonType(app, a) ?? "zzz";
+		const typeB = getPersonType(app, b) ?? "zzz";
+		if (typeA !== typeB) return typeA.localeCompare(typeB);
+		return a.basename.localeCompare(b.basename);
+	},
+	getGroupings: (app) => [
+		{
+			id: "type",
+			label: "By Type",
+			buildGroups: (files) => {
+				const buckets = new Map<string, TFile[]>();
+				for (const file of files) {
+					const type = getPersonType(app, file) ?? "Other";
+					if (!buckets.has(type)) buckets.set(type, []);
+					buckets.get(type)!.push(file);
+				}
+				return [...buckets.entries()]
+					.sort(([a], [b]) => a.localeCompare(b))
+					.map(([type, bucket]) => ({
+						header: type,
+						items: bucket.sort((x, y) => x.basename.localeCompare(y.basename)),
+					}));
+			},
+		},
+	],
+};
+
+const eventDateSort = (app: App, a: TFile, b: TFile): number => {
+	const dateA = getFrontmatterString(app, a, "date-of-event") ?? "9999-99-99";
+	const dateB = getFrontmatterString(app, b, "date-of-event") ?? "9999-99-99";
+	return dateA.localeCompare(dateB);
+};
+
+const eventConfig: CategoryDisplayConfig = {
+	getText: (_app, file) => file.basename,
+	getBadges: (app, file) => {
+		const badges: string[] = [];
+		const dateOfEvent = getFrontmatterString(app, file, "date-of-event");
+		if (dateOfEvent) badges.push(dateOfEvent);
+		for (const city of getFrontmatterArray(app, file, "city")) {
+			const stripped = city.replace(/^\[\[|\]\]$/g, "").split("|")[0].trim();
+			if (stripped) badges.push(stripped);
+		}
+		return badges;
+	},
+	sortItems: (app, a, b) => eventDateSort(app, a, b),
+	getGroupings: (app) => [
+		{
+			id: "type",
+			label: "Group by Type",
+			toggleKey: "t",
+			buildGroups: (files) => {
+				const buckets = new Map<string, TFile[]>();
+				for (const file of files) {
+					const type = getFirstWikilinkValue(app, file, "type") ?? "Other";
+					if (!buckets.has(type)) buckets.set(type, []);
+					buckets.get(type)!.push(file);
+				}
+				return [...buckets.entries()]
+					.sort(([a], [b]) => a.localeCompare(b))
+					.map(([type, bucket]) => ({
+						header: type,
+						items: bucket.sort((x, y) => eventDateSort(app, x, y)),
+					}));
+			},
+		},
+		{
+			id: "year",
+			label: "Group by Year",
+			toggleKey: "y",
+			buildGroups: (files) => {
+				const buckets = new Map<string, TFile[]>();
+				for (const file of files) {
+					const date = getFrontmatterString(app, file, "date-of-event");
+					const year = date ? date.substring(0, 4) : "Unknown";
+					if (!buckets.has(year)) buckets.set(year, []);
+					buckets.get(year)!.push(file);
+				}
+				return [...buckets.entries()]
+					.sort(([a], [b]) => b.localeCompare(a))
+					.map(([year, bucket]) => ({
+						header: year,
+						items: bucket.sort((x, y) => eventDateSort(app, x, y)),
+					}));
+			},
+		},
+		{
+			id: "city",
+			label: "Group by City",
+			toggleKey: "c",
+			buildGroups: (files) => {
+				const buckets = new Map<string, TFile[]>();
+				for (const file of files) {
+					const city = getFirstWikilinkValue(app, file, "city") ?? "Unknown";
+					if (!buckets.has(city)) buckets.set(city, []);
+					buckets.get(city)!.push(file);
+				}
+				return [...buckets.entries()]
+					.sort(([a], [b]) => a.localeCompare(b))
+					.map(([city, bucket]) => ({
+						header: city,
+						items: bucket.sort((x, y) => eventDateSort(app, x, y)),
+					}));
+			},
+		},
+	],
+};
+
+const dateAddedValue = (app: App, file: TFile): number => {
+	const date = getFrontmatterString(app, file, "date-added");
+	if (!date) return 0;
+	const value = moment(date, "YYYY-MM-DDTHH:mm:ss").valueOf();
+	return Number.isFinite(value) ? value : 0;
+};
+
+const backlogItemConfig: CategoryDisplayConfig = {
+	getText: (_app, file) => {
+		const match = file.basename.match(JOURNAL_TITLE_PATTERN);
+		return match?.[3]?.trim() || file.basename;
+	},
+	getSubtext: (app, file) => {
+		const reason =
+			getFrontmatterString(app, file, "reason-comment") ??
+			getFrontmatterString(app, file, "reason");
+		return reason ? reason : null;
+	},
+	getBadges: (app, file) => {
+		const badges: string[] = [];
+		const status = getBacklogItemStatus(app, file);
+		if (status) badges.push(status);
+		const dateAdded = getFrontmatterString(app, file, "date-added");
+		if (dateAdded) badges.push(dateAdded.substring(0, 10));
+		return badges;
+	},
+	sortItems: (app, a, b) => dateAddedValue(app, b) - dateAddedValue(app, a),
+	getGroupings: (app) => [
+		{
+			id: "status",
+			label: "By Status",
+			buildGroups: (files) => {
+				const buckets = new Map<string, TFile[]>();
+				for (const file of files) {
+					const status = getBacklogItemStatus(app, file) ?? "Unknown";
+					if (!buckets.has(status)) buckets.set(status, []);
+					buckets.get(status)!.push(file);
+				}
+				const statusRank = Object.fromEntries(
+					BACKLOG_ITEM_STATUSES.map((status, index) => [status, index]),
+				) as Record<string, number>;
+				return [...buckets.entries()]
+					.sort(([a], [b]) => {
+						const ra = statusRank[a] ?? Number.MAX_SAFE_INTEGER;
+						const rb = statusRank[b] ?? Number.MAX_SAFE_INTEGER;
+						return ra - rb;
+					})
+					.map(([status, bucket]) => ({
+						header: status,
+						items: bucket.sort(
+							(x, y) => dateAddedValue(app, x) - dateAddedValue(app, y),
+						),
+					}));
+			},
+		},
+	],
+};
+
+const WISDOM_RATING_MAX = 5;
+const WISDOM_NO_TOPIC_HEADER = "No Topic";
+
+function getWisdomRating(app: App, file: TFile): number | null {
+	const raw = app.metadataCache.getFileCache(file)?.frontmatter?.rating;
+	const value =
+		typeof raw === "number"
+			? raw
+			: typeof raw === "string"
+				? Number(raw.trim())
+				: NaN;
+	if (!Number.isFinite(value) || value <= 0) return null;
+	return Math.min(WISDOM_RATING_MAX, Math.round(value));
+}
+
+const wisdomConfig: CategoryDisplayConfig = {
+	getText: (_app, file) => file.basename,
+	getSearchTexts: (app, file) => [
+		file.basename,
+		...getTopicNamesForNote(app, file),
+	],
+	getSubtext: (app, file) =>
+		getTopicNamesForNote(app, file).join(", ") || null,
+	getTitleRightMeta: (app, file) => {
+		const rating = getWisdomRating(app, file);
+		return rating ? "★".repeat(rating) : null;
+	},
+	sortItems: (_app, a, b) => a.basename.localeCompare(b.basename),
+	rankGroupsByRelevance: true,
+	getGroupings: (app) => [
+		{
+			id: "topic",
+			label: "By Topic",
+			toggleKey: "t",
+			buildGroups: (files) => {
+				const buckets = new Map<string, TFile[]>();
+				for (const file of files) {
+					const topics = getTopicNamesForNote(app, file);
+					const headers =
+						topics.length > 0 ? topics : [WISDOM_NO_TOPIC_HEADER];
+					for (const header of headers) {
+						if (!buckets.has(header)) buckets.set(header, []);
+						buckets.get(header)!.push(file);
+					}
+				}
+				return [...buckets.entries()]
+					.sort(([a], [b]) => {
+						if (a === WISDOM_NO_TOPIC_HEADER) return 1;
+						if (b === WISDOM_NO_TOPIC_HEADER) return -1;
+						return a.localeCompare(b);
+					})
+					.map(([header, bucket]) => ({
+						header,
+						items: bucket.sort((x, y) =>
+							x.basename.localeCompare(y.basename),
+						),
+					}));
+			},
+		},
+		{
+			id: "rating",
+			label: "By Rating",
+			toggleKey: "r",
+			buildGroups: (files) => {
+				const buckets = new Map<number, TFile[]>();
+				const unrated: TFile[] = [];
+				for (const file of files) {
+					const rating = getWisdomRating(app, file);
+					if (rating === null) {
+						unrated.push(file);
+						continue;
+					}
+					if (!buckets.has(rating)) buckets.set(rating, []);
+					buckets.get(rating)!.push(file);
+				}
+				const sortByTitle = (x: TFile, y: TFile) =>
+					x.basename.localeCompare(y.basename);
+				const groups = [...buckets.entries()]
+					.sort(([a], [b]) => b - a)
+					.map(([rating, bucket]) => ({
+						header: "★".repeat(rating),
+						items: bucket.sort(sortByTitle),
+					}));
+				if (unrated.length > 0) {
+					groups.push({
+						header: "Unrated",
+						items: unrated.sort(sortByTitle),
+					});
+				}
+				return groups;
+			},
+		},
+	],
+};
+
+// --- Selector helpers ---
+
+function fileSelector(
+	options: ConductorSelectorOptions<TFile>,
+): CategorySelectorDefinition<TFile> {
+	return {
+		options,
+		describe: (file) => ({ file, label: options.getText(file) }),
+	};
+}
+
+function projectSelector(
+	app: App,
+): CategorySelectorDefinition<Project> {
+	const options = projectSelectorOptions(app, getProjects(app));
+	return {
+		options,
+		describe: (project) => ({
+			file: project.file,
+			label: options.getText(project),
+		}),
+	};
+}
+
+function projectNoteSelector(
+	app: App,
+	associations: Parameters<typeof projectNoteSelectorOptions>[1],
+): CategorySelectorDefinition<ProjectNoteChoice> {
+	const options = projectNoteSelectorOptions(app, associations);
+	return {
+		options,
+		describe: (choice) =>
+			choice.kind === "note"
+				? { file: choice.file, label: options.getText(choice) }
+				: null,
+	};
+}
+
+function experimentSelector(
+	app: App,
+): CategorySelectorDefinition<ReturnType<typeof experimentSelectorOptionsSingle>["items"][number]> {
+	const options = experimentSelectorOptionsSingle(app);
+	return {
+		options,
+		describe: (experiment) => ({
+			file: experiment.file,
+			label: experiment.name,
+		}),
+	};
+}
+
+function epicSelector(app: App): CategorySelectorDefinition<EpicChoice> {
+	const base = epicSelectorOptions(getEpics(app));
+	const items = base.items.filter(
+		(choice): choice is NonNullable<EpicChoice> => choice !== null,
+	);
+	const groupings = base.groupings?.map((grouping) => ({
+		...grouping,
+		buildGroups: (choices: EpicChoice[]) =>
+			grouping.buildGroups(
+				choices.filter((choice): choice is NonNullable<EpicChoice> => choice !== null),
+			),
+	}));
+	const options: ConductorSelectorOptions<EpicChoice> = {
+		...base,
+		items,
+		groupings,
+	};
+	return {
+		options,
+		describe: (epic) =>
+			epic ? { file: epic.file, label: epic.name } : null,
+	};
+}
+
+// --- Canonical category registry ---
+//
+// This is the single place where a category's picker/creation/context-panel/
+// action behaviour is declared. Categories omitted from this map still work:
+// `getCategoryDefinition()` supplies the defaults below.
+
+export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
+	// --- Capture ---
+
+	"Plain Note": {
+		group: "Capture",
+		standalone: true,
+		creation: {
+			kind: "bespoke",
+			create: async (app, query, options) =>
+				(await import("src/commands/create-note")).createPlainNote(app, {
+					open: options.open ?? false,
+					title: query,
+				}),
+		},
+	},
+	Inbox: {
+		group: "Capture",
+		creation: {
+			kind: "bespoke",
+			label: (query) =>
+				query ? `+ Create “${query}” Inbox Note…` : "+ Create new Inbox Note…",
+			create: async (app, query, options) =>
+				(await import("src/commands/create-new-inbox-note")).createNewInboxNote(app, {
+					open: options.open ?? false,
+					initialTitle: query,
+				}),
+		},
+	},
+
+	// --- Work ---
+
+	Task: {
+		group: "Work",
+		actions: taskActions,
+		contextPanel: {
+			breadcrumbs: { baseVia: "parents", ancestors: ["parents"] },
+		},
+		creation: {
+			kind: "bespoke",
+			create: async (app, query, options) =>
+				(await import("src/commands/create-task")).showCreateTaskFlow(app, {
+					open: options.open ?? false,
+					initialName: query,
+				}),
+		},
+	},
+	Epic: {
+		group: "Work",
+		selector: {
+			buildOptions: (app) => epicSelector(app),
+			// The open-only flow keeps its generic Epic note selector.
+			useBuildOptionsForOpenOnly: false,
+		},
+		creation: {
+			kind: "bespoke",
+			create: async (app, query, options) =>
+				(await import("src/commands/create-epic")).createEpic(app, {
+					open: options.open ?? false,
+					initialName: query,
+				}),
+		},
+	},
+	"Epic (Category)": {
+		group: "Work",
+		contextPanel: { base: "Epics.base" },
+		selector: {
+			buildOptions: (app) => epicSelector(app),
+			selectExisting: async (app) => {
+				const epic = await showEpicSelectorSingle(app);
+				return epic ? { file: epic.file, label: epic.name } : null;
+			},
+		},
+		creation: {
+			kind: "bespoke",
+			create: async (app, query, options) =>
+				(await import("src/commands/create-epic")).createEpic(app, {
+					open: options.open ?? false,
+					initialName: query,
+				}),
+		},
+	},
+	Project: {
+		group: "Work",
+		contextPanel: { base: "Projects.base" },
+		selector: {
+			buildOptions: (app) => projectSelector(app),
+		},
+		creation: {
+			kind: "bespoke",
+			create: async (app, query, options) =>
+				(await import("src/commands/create-project")).createProject(app, {
+					open: options.open ?? false,
+					initialName: query,
+				}),
+		},
+	},
+	"Project Note": {
+		group: "Work",
+		contextPanel: {
+			breadcrumbs: { baseVia: "parents", ancestors: ["parents"] },
+		},
+		selector: {
+			buildOptions: (app, context) =>
+				projectNoteSelector(app, {
+					includeCreate: false,
+					associations: context.associations,
+				}),
+			selectExisting: async (app, context) => {
+				const choice = await showProjectNoteSelector(app, {
+					includeCreate: false,
+					associations: context.associations,
+				});
+				if (!choice || choice.kind !== "note") return null;
+				return { file: choice.file, label: getNoteTitle(app, choice.file) };
+			},
+		},
+		creation: {
+			kind: "bespoke",
+			create: async (app, query, options) =>
+				(await import("src/commands/create-project-note")).createProjectNote(app, {
+					openCreated: options.open ?? false,
+					initialTitle: query,
+					selectedText: options.selectedText,
+				}),
+		},
+	},
+	Meeting: {
+		group: "Work",
+		contextPanel: { base: "Meetings.base" },
+		creation: {
+			kind: "bespoke",
+			create: async (app, query, options) =>
+				(await import("src/commands/create-meeting")).createMeeting(app, {
+					open: options.open ?? false,
+					initialName: query,
+				}),
+		},
+	},
+	Experiment: {
+		group: "Work",
+		display: experimentConfig,
+		contextPanel: { base: "Experiments.base" },
+		selector: {
+			buildOptions: (app) => experimentSelector(app),
+			selectExisting: async (app) => {
+				const experiment = await showExperimentSelectorSingle(app);
+				return experiment
+					? { file: experiment.file, label: experiment.name }
+					: null;
+			},
+		},
+	},
+
+	// --- Journal ---
+
+	Journal: {
+		group: "Journal",
+		display: journalConfig,
+		contextPanel: { base: "Journals.base" },
+		creation: {
+			kind: "bespoke",
+			create: async (app, query, options) =>
+				(await import("src/journal")).createJournalNote(app, query, undefined, {
+					open: options.open ?? false,
+				}),
+			variants: [
+				{
+					id: "journal-for-problem",
+					label: (query) =>
+						query
+							? `+ Create “${query}” Journal for a Problem…`
+							: "+ Create Journal for a Problem…",
+					meta: "Choose problems, then create the journal note",
+					create: async (app, query, options) =>
+						(await import("src/commands/create-journal-note-for-problem")).createJournalNoteForProblem(app, {
+							open: options.open ?? false,
+							initialTitle: query,
+						}),
+				},
+				{
+					id: "journal-for-experiment",
+					label: (query) =>
+						query
+							? `+ Create “${query}” Journal for an Experiment…`
+							: "+ Create Journal for an Experiment…",
+					meta: "Choose experiments, then create the journal note",
+					create: async (app, query, options) =>
+						(await import("src/commands/create-journal-note-for-experiment")).createJournalNoteForExperiment(app, {
+							open: options.open ?? false,
+							initialTitle: query,
+						}),
+				},
+			],
+		},
+	},
+
+	// --- Reference / Media ---
+
+	Song: {
+		group: "Reference/Media",
+		contextPanel: {
+			base: "Songs.base",
+			breadcrumbs: {
+				ancestors: [{ property: "artists", all: true }, "release"],
+			},
+		},
+		creation: {
+			kind: "spotify",
+			label: (query) =>
+				query ? `+ Search Spotify for “${query}”…` : "+ Search Spotify for a song…",
+			meta: "Search Spotify, then create the matching Song note",
+			create: async (app, query, options) =>
+				(await import("src/commands/create-song-note")).createSongNote(app, {
+					open: options.open ?? false,
+					replaceSelection: false,
+					query,
+				}),
+			variants: [
+				{
+					id: "song-from-general-rotation",
+					label: (query) =>
+						query
+							? `+ Find “${query}” in General Rotation Playlist…`
+							: "+ Open/Create Note from General Rotation Playlist…",
+					meta: "Search the playlist; open an existing note or create one",
+					create: async (app, query, options) =>
+						(await import("src/commands/create-song-note-from-general-rotation")).openGeneralRotationPlaylistNote(app, {
+							open: options.open ?? false,
+							query,
+						}),
+				},
+			],
+		},
+	},
+	"YouTube Video": {
+		group: "Reference/Media",
+		creation: {
+			kind: "bespoke",
+			create: async (app, query, options) =>
+				(await import("src/commands/create-youtube-video-note")).createYouTubeVideoNote(app, {
+					open: options.open ?? false,
+					replaceSelection: false,
+					query,
+				}),
+			variants: [
+				{
+					id: "youtube-video-from-liked",
+					label: (query) =>
+						query
+							? `+ Find “${query}” in Liked Videos…`
+							: "+ Create YouTube Video from Liked Videos…",
+					meta: "Search liked videos, then create the note",
+					create: async (app, query, options) =>
+						(await import("src/commands/create-youtube-video-note-from-liked")).createYouTubeVideoNoteFromLiked(app, {
+							open: options.open ?? false,
+							query,
+						}),
+				},
+			],
+		},
+	},
+	Quote: {
+		group: "Reference/Media",
+		contextPanel: { base: "Quotes.base" },
+		creation: {
+			kind: "bespoke",
+			create: async (app, query, options) =>
+				(await import("src/commands/create-quote")).createQuote(app, {
+					open: options.open ?? false,
+					initialQuote: query || options.selectedText,
+				}),
+			variants: [
+				{
+					id: "quote-from-current-note",
+					label: (query) =>
+						query
+							? `+ Create “${query}” Quote from Current Note…`
+							: "+ Create Quote from Current Note…",
+					meta: "Use the current note as the quote source",
+					create: async (app, query, options) =>
+						(await import("src/commands/create-quote")).createQuoteUsingCurrentNoteAsSource(app, {
+							open: options.open ?? false,
+							initialQuote: query || options.selectedText,
+							replaceSelection: false,
+						}),
+				},
+			],
+		},
+	},
+	"Music Release": {
+		group: "Reference/Media",
+		actions: musicReleaseActions,
+		contextPanel: {
+			base: (app, file) =>
+				getFrontmatterFlag(app, file, "to-buy")
+					? "Music to Buy.base"
+					: "Music Releases.base",
+			breadcrumbs: { ancestors: [{ property: "artists", all: true }] },
+		},
+		selector: {
+			buildOptions: (app) =>
+				fileSelector(musicReleasePickerOptions(app, { ownedOnly: false } as any)),
+		},
+		creation: { kind: "none" },
+	},
+	"Music Releases": {
+		group: "Reference/Media",
+		creation: { kind: "none" },
+	},
+	Movie: {
+		group: "Reference/Media",
+		contextPanel: { base: "Movies.base" },
+		selector: {
+			buildOptions: (app) => fileSelector(moviePickerOptions(app)),
+		},
+		creation: { kind: "none" },
+	},
+	Artist: {
+		group: "Reference/Media",
+		contextPanel: { base: "Artists.base" },
+		selector: {
+			buildOptions: (app) => fileSelector(artistPickerOptions(app)),
+		},
+		creation: { directory: "References/" },
+	},
+	Company: {
+		group: "Reference/Media",
+		contextPanel: { base: "Companies.base" },
+		creation: { directory: "References/" },
+	},
+	Person: {
+		group: "Reference/Media",
+		display: personConfig,
+		contextPanel: { base: "People.base" },
+		creation: { directory: "References/" },
+	},
+	Consumption: {
+		group: "Reference/Media",
+		includeInPicker: false,
+		contextPanel: {
+			base: (app, file) => {
+				const types = linkedNames(app, file, "type");
+				if (types.includes("Listen")) return "Listens.base";
+				if (types.includes("Viewing")) return "Viewings.base";
+				return null;
+			},
+		},
+	},
+
+	// --- Other categories with configured context panels ---
+
+	App: { contextPanel: { base: "Apps.base" } },
+	Award: { contextPanel: { base: "Awards.base" } },
+	"Backlog Item": {
+		display: backlogItemConfig,
+		contextPanel: {
+			base: (app, file) =>
+				linkedNames(app, file, "type").includes("Listen")
+					? "Listening Backlog.base"
+					: null,
+		},
+	},
+	Book: { contextPanel: { base: "Books.base" } },
+	Channel: { contextPanel: { base: "Channels.base" } },
+	Clipping: { contextPanel: { base: "Clippings.base" } },
+	Drink: { contextPanel: { base: "Drinks.base" } },
+	Event: {
+		display: eventConfig,
+		contextPanel: {
+			base: (app, file) =>
+				linkedNames(app, file, "type").includes("Run")
+					? "Runs.base"
+					: "Events.base",
+		},
+	},
+	"Exercise Routine": { contextPanel: { base: "Exercise Routines.base" } },
+	Exercise: { contextPanel: { base: "Exercises.base" } },
+	"Food (Category)": { contextPanel: { base: "Food.base" } },
+	Genre: { contextPanel: { base: "Genres.base" } },
+	Goal: { contextPanel: { base: "Goals.base" } },
+	Habit: { contextPanel: { base: "Habits.base" } },
+	Identity: { contextPanel: { base: "Identities.base" } },
+	Label: { contextPanel: { base: "Labels.base" } },
+	Law: { contextPanel: { base: "Laws.base" } },
+	List: { contextPanel: { base: "Lists.base" } },
+	"Monthly Note": { contextPanel: { base: "Monthly Notes.base" } },
+	Musing: { contextPanel: { base: "Musings.base" } },
+	Place: { contextPanel: { base: "Places.base" } },
+	Problem: { contextPanel: { base: "Problems.base" } },
+	"Productivity Tactic": { contextPanel: { base: "Productivity Tactics.base" } },
+	"Run Type": { contextPanel: { base: "Run Types.base" } },
+	"Running Plan": { contextPanel: { base: "Running Plans.base" } },
+	Show: { contextPanel: { base: "Shows.base" } },
+	Slogan: { contextPanel: { base: "Slogans.base" } },
+	"Sports Team": { contextPanel: { base: "Sports Teams.base" } },
+	Trait: { contextPanel: { base: "Traits.base" } },
+	"Web Site": { contextPanel: { base: "Web Sites.base" } },
+	"Weekly Review": { contextPanel: { base: "Weekly Reviews.base" } },
+	Wisdom: {
+		display: wisdomConfig,
+		contextPanel: { base: "Wisdom.base" },
+	},
+	Year: { contextPanel: { base: "Years.base" } },
+};

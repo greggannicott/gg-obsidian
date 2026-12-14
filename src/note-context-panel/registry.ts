@@ -1,13 +1,32 @@
 import { App, TFile } from "obsidian";
 
+import {
+	getCategoryDefinition,
+	getDefinedCategories,
+} from "../categories/registry";
 import { isFileCategory } from "../utilities";
 import { getPanelNoteActions } from "./actions-area";
 import { getCategoryBreadcrumbPanel } from "./category-panel";
 import type { NoteContextPanelDefinition } from "./types";
 
-// Dedicated panels for categories that need more than the configured breadcrumb.
-// Most categories are handled by the breadcrumb config in category-bases.ts.
-const NOTE_CONTEXT_PANELS: NoteContextPanelDefinition[] = [];
+/**
+ * Dedicated panels live on their category definition in
+ * `src/categories/definitions.ts`. This looks them up rather than maintaining
+ * a second category registry here.
+ */
+function getSpecificPanel(
+	app: App,
+	file: TFile,
+): NoteContextPanelDefinition | null {
+	for (const category of getDefinedCategories()) {
+		const panel = getCategoryDefinition(category).contextPanel?.panel;
+		if (!panel) continue;
+		if (isFileCategory(app, file, category)) {
+			return { categories: [category], ...panel };
+		}
+	}
+	return null;
+}
 
 export function getNoteContextPanelDefinition(
 	app: App,
@@ -16,9 +35,7 @@ export function getNoteContextPanelDefinition(
 	// Templates carry category frontmatter too, but aren't real notes.
 	if (file.path.startsWith("_templates/")) return null;
 
-	const specific = NOTE_CONTEXT_PANELS.find((panel) =>
-		isFileCategory(app, file, ...panel.categories),
-	);
+	const specific = getSpecificPanel(app, file);
 	if (specific) return specific;
 
 	const breadcrumb = getCategoryBreadcrumbPanel(app, file);

@@ -1,32 +1,24 @@
 import { App, TFile } from "obsidian";
 
+import {
+	getCategoryDefinition,
+	getDefinedCategories,
+} from "../categories/registry";
 import { fileHasTag, isFileCategory } from "../utilities";
 import type { NoteAction } from "./types";
 import { resolveActionContext } from "./types";
 import { inboxTriageActions } from "./definitions/inbox-triage";
 import { ratingAction } from "./definitions/rating";
-import { musicReleaseActions } from "./definitions/music-release";
-import { taskActions } from "./definitions/task";
 
 /**
  * Actions that apply to every (non-template) markdown note. Registered once
- * globally; category-specific actions are merged in below.
+ * globally; category-specific actions are merged in from the category registry.
  */
 const GLOBAL_ACTIONS: NoteAction[] = [ratingAction];
 
 /**
- * Category -> declared Note Actions. A note may match several categories; all
- * matching groups are merged (de-duplicated by action id, first wins).
- */
-const CATEGORY_ACTIONS: Record<string, NoteAction[]> = {
-	"Music Release": musicReleaseActions,
-	Task: taskActions,
-};
-
-/**
- * Tag -> declared Note Actions. A tag-driven source is evaluated after the note
- * is known to carry the tag (frontmatter or inline). Only #inbox is registered
- * for now; more tags can be added here without new plumbing.
+ * Tag -> declared Note Actions. Tag sources are evaluated after the note is
+ * known to carry the tag (frontmatter or inline).
  */
 const TAG_ACTIONS: Record<string, NoteAction[]> = {
 	inbox: inboxTriageActions,
@@ -44,15 +36,16 @@ function hasTag(app: App, file: TFile, tagName: string): boolean {
 export function getNoteActionsForFile(app: App, file: TFile): NoteAction[] {
 	// Tag-driven actions first so they form a leading block (e.g. inbox triage)
 	// ahead of category/global actions. Category actions come before globals so
-	// category-specific metadata (e.g. Artists, Year) renders before global ones.
+	// category-specific metadata renders before global ones.
 	const candidates: NoteAction[] = [];
 	for (const [tag, actions] of Object.entries(TAG_ACTIONS)) {
 		if (hasTag(app, file, tag)) {
 			candidates.push(...actions);
 		}
 	}
-	for (const [category, actions] of Object.entries(CATEGORY_ACTIONS)) {
-		if (isFileCategory(app, file, category)) {
+	for (const category of getDefinedCategories()) {
+		const actions = getCategoryDefinition(category).actions;
+		if (actions.length > 0 && isFileCategory(app, file, category)) {
 			candidates.push(...actions);
 		}
 	}

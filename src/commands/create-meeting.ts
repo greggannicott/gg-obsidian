@@ -6,7 +6,7 @@ import {
 import { TextInputModal } from "src/text-input-modal";
 import { createFileFromTemplate } from "src/utilities";
 
-export type CreateMeetingOptions = { open?: boolean };
+export type CreateMeetingOptions = { open?: boolean; initialName?: string };
 
 export const createMeeting = async (
 	app: App,
@@ -19,6 +19,7 @@ export const createMeeting = async (
 	const { value: meetingName } = await TextInputModal.show(app, {
 		title: "Name of Meeting",
 		placeholder: "Enter meeting name...",
+		value: options.initialName || undefined,
 	});
 
 	const trimmedMeetingName = (meetingName ?? "").trim();

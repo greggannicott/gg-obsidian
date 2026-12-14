@@ -18,6 +18,7 @@ import { insertRecentlyCreatedNote } from "./commands/insert-recently-created-no
 import { insertExperiment } from "./commands/insert-experiment";
 import type { SelectionRange } from "./editor-utils";
 import { createNote } from "./commands/create-note";
+import { runOpenOrCreateNote } from "./commands/open-or-create-note";
 import { TextInputModal } from "./text-input-modal";
 import { MarkdownView } from "obsidian";
 
@@ -38,6 +39,11 @@ const MENU: MenuEntry[] = [
 	{ kind: "action", label: "Insert Link by Topic", run: (app) => insertLinkByTopic(app) },
 	DIVIDER,
 	{ kind: "action", label: "Insert New Note", run: (app) => insertCreateNote(app) },
+	{
+		kind: "action",
+		label: "Insert Note...",
+		run: (app) => runOpenOrCreateNote(app, "insert"),
+	},
 	{
 		kind: "action",
 		label: "Insert Recently Created Note",

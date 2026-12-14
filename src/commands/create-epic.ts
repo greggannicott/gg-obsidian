@@ -4,7 +4,7 @@ import { TextInputModal } from "src/text-input-modal";
 import { Context } from "src/projects";
 import { createFileFromTemplate, sanitizeFileName } from "src/utilities";
 
-export type CreateEpicOptions = { open?: boolean };
+export type CreateEpicOptions = { open?: boolean; initialName?: string };
 
 const CONTEXTS: Context[] = [Context.Personal, Context.Work];
 
@@ -26,6 +26,7 @@ export const createEpic = async (
 	const { value: epicName, cancelled } = await TextInputModal.show(app, {
 		title: "Epic Name",
 		placeholder: `Enter a name for this ${context.toLowerCase()} epic...`,
+		value: options.initialName || undefined,
 	});
 	if (cancelled) return null;
 

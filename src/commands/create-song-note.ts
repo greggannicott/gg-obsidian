@@ -18,7 +18,7 @@ import { getArtistNames } from "src/music-release";
 import { getArtistTitle } from "src/artists";
 import { isFileCategory } from "src/utilities";
 
-export type CreateSongNoteOptions = { open?: boolean; replaceSelection?: boolean };
+export type CreateSongNoteOptions = { open?: boolean; replaceSelection?: boolean; query?: string };
 
 // The artist context of the active note when it is a music note: a release
 // contributes its artists, an artist note its own title. Empty for anything
@@ -101,9 +101,12 @@ export const createSongNote = async (
 	// A selected song title seeds the search; inside a music note the artist is
 	// prepended so "{artist} {song}" narrows it down much faster.
 	const artistPrefix = getMusicArtistPrefix(app, activeView?.file ?? null);
-	const initialValue = selectedText.trim()
-		? [artistPrefix, selectedText.trim()].filter(Boolean).join(" ")
-		: "";
+	const trimmedQuery = options.query?.trim();
+	const initialValue = trimmedQuery
+		? [artistPrefix, trimmedQuery].filter(Boolean).join(" ")
+		: selectedText.trim()
+			? [artistPrefix, selectedText.trim()].filter(Boolean).join(" ")
+			: "";
 
 	await showSongPicker(app, {
 		initialValue,

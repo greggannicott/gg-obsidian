@@ -21,6 +21,7 @@ import {
 
 export type CreateTaskOptions = {
 	open?: boolean;
+	initialName?: string;
 };
 
 export const showCreateTaskFlow = async (
@@ -51,7 +52,7 @@ export const showCreateTaskFlow = async (
 	if (!project) return null;
 	const epic = await promptForOptionalEpic(app, project.context);
 	const taskGroup = await promptForOptionalTaskGroup(app);
-	return await displayTaskNameInput(app, project, epic, taskGroup, open);
+	return await displayTaskNameInput(app, project, epic, taskGroup, open, options.initialName);
 };
 
 async function displayTaskNameInput(
@@ -60,6 +61,7 @@ async function displayTaskNameInput(
 	epic: Epic | null,
 	taskGroup: string | null,
 	open: boolean,
+	initialName?: string,
 ): Promise<TFile | null> {
 	const keybindings: TextInputKeybinding[] = [
 		{
@@ -79,6 +81,7 @@ async function displayTaskNameInput(
 	await TextInputModal.show(app, {
 		title: "Task Name",
 		placeholder: `Enter task name for project '${selectedProject.name}'...`,
+		value: initialName || undefined,
 		keybindings,
 		busyMessage: "Creating task…",
 		// Keep the Task Name modal open with a spinner until the ID has been

@@ -3,7 +3,7 @@ import { showProblemSelector } from "src/choose-problem-modal";
 import { isNoteProblem } from "src/problems";
 import { createJournalNote, promptJournalNoteTitle } from "src/journal";
 
-export type CreateJournalNoteForProblemOptions = { open?: boolean };
+export type CreateJournalNoteForProblemOptions = { open?: boolean; initialTitle?: string };
 
 export const createJournalNoteForProblem = async (
 	app: App,
@@ -17,7 +17,7 @@ export const createJournalNoteForProblem = async (
 	const problems = await showProblemSelector(app, preselectedFiles);
 	if (problems.length === 0) return null;
 
-	const title = await promptJournalNoteTitle(app);
+	const title = await promptJournalNoteTitle(app, options.initialTitle);
 	if (!title) return null;
 
 	return await createJournalNote(app, title, (fm) => {

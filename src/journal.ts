@@ -12,10 +12,12 @@ type JournalFrontmatter = Record<string, unknown>;
 // prompt was cancelled or left blank.
 export async function promptJournalNoteTitle(
 	app: App,
+	initialValue?: string,
 ): Promise<string | null> {
 	const prompt = await TextInputModal.show(app, {
 		title: "Title of journal note",
 		placeholder: "Enter title...",
+		value: initialValue || undefined,
 	});
 	if (prompt.cancelled) return null;
 

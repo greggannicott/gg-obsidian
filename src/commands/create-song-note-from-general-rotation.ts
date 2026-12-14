@@ -19,7 +19,11 @@ import { waitForVaultFile } from "src/songs";
 // (see `go run ./cmd/spotify-auth`) to read it.
 const GENERAL_ROTATION_PLAYLIST_ID = "4WXcFEPl0Vnq1hNOx6OvVG";
 
-export type OpenGeneralRotationPlaylistNoteOptions = { open?: boolean; replaceSelection?: boolean };
+export type OpenGeneralRotationPlaylistNoteOptions = {
+	open?: boolean;
+	replaceSelection?: boolean;
+	query?: string;
+};
 
 export const openGeneralRotationPlaylistNote = async (
 	app: App,
@@ -112,6 +116,7 @@ export const openGeneralRotationPlaylistNote = async (
 		},
 		loadingText: "Loading General Rotation Playlist…",
 		placeholder: "General Rotation",
+		initialValue: options.query?.trim() || undefined,
 		emptyText: "No tracks in this playlist",
 		getText: (track) => track.name,
 		getSearchTexts: (track) => [

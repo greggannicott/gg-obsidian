@@ -89,6 +89,7 @@ type NoteContentContext = {
 export type CreateProjectNoteOptions = {
 	openCreated?: boolean;
 	selectedText?: string;
+	initialTitle?: string;
 };
 
 export async function createProjectNote(
@@ -113,7 +114,7 @@ export async function createProjectNote(
 	const titleResult = await TextInputModal.show(app, {
 		title: "Project Note Title",
 		placeholder: `Enter a title for '${project.name}'...`,
-		value: selectedText || undefined,
+		value: options.initialTitle || selectedText || undefined,
 		preview: (value) => {
 			const name = formatProjectNoteName(
 				sanitizeFileName(value),

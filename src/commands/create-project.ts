@@ -11,6 +11,7 @@ import {
 
 export type CreateProjectOptions = {
 	open?: boolean;
+	initialName?: string;
 };
 
 // Creates a project from the standard template with the minimal set of
@@ -24,6 +25,7 @@ export async function createProject(
 	const nameResult = await TextInputModal.show(app, {
 		title: "Create New Project",
 		placeholder: "Enter the project name...",
+		value: options.initialName || undefined,
 	});
 	if (nameResult.cancelled) return null;
 

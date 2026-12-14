@@ -170,7 +170,7 @@ const choosePerson = (app: App): Promise<PersonChoice | null> => {
 	});
 };
 
-export type CreateQuoteOptions = { open?: boolean };
+export type CreateQuoteOptions = { open?: boolean; initialQuote?: string };
 
 export const createQuote = async (
 	app: App,
@@ -183,7 +183,7 @@ export const createQuote = async (
 	const { value: quote, cancelled } = await TextInputModal.show(app, {
 		title: "Quote",
 		placeholder: "Enter the quote...",
-		value: selectedText || undefined,
+		value: options.initialQuote || selectedText || undefined,
 		multiline: true,
 	});
 	if (cancelled) return null;
@@ -241,13 +241,24 @@ export const createQuote = async (
 	}
 };
 
+export type CreateQuoteUsingCurrentNoteAsSourceOptions = {
+	open?: boolean;
+	initialQuote?: string;
+	// The standalone command offers to replace the selected text. The combined
+	// open/create flow inserts its own link, so it opts out.
+	replaceSelection?: boolean;
+};
+
 export const createQuoteUsingCurrentNoteAsSource = async (
 	app: App,
-): Promise<void> => {
+	options: CreateQuoteUsingCurrentNoteAsSourceOptions = {},
+): Promise<TFile | null> => {
+	const open = options.open ?? true;
+	const replaceSelectionEnabled = options.replaceSelection ?? true;
 	const activeView = app.workspace.getActiveViewOfType(MarkdownView);
 	if (!activeView?.file) {
 		new Notice("No active note to use as source.");
-		return;
+		return null;
 	}
 
 	const currentNoteName = activeView.file.basename;
@@ -263,13 +274,13 @@ export const createQuoteUsingCurrentNoteAsSource = async (
 	const { value: quote, cancelled } = await TextInputModal.show(app, {
 		title: "Quote",
 		placeholder: "Enter the quote...",
-		value: selectedText || undefined,
+		value: options.initialQuote || selectedText || undefined,
 		multiline: true,
 	});
-	if (cancelled) return;
+	if (cancelled) return null;
 
 	const personChoice = await choosePerson(app);
-	if (!personChoice) return;
+	if (!personChoice) return null;
 	const person = personChoice.name;
 
 	const { value: about } = await TextInputModal.show(app, {
@@ -284,7 +295,7 @@ export const createQuoteUsingCurrentNoteAsSource = async (
 	// the note is still created either way.
 	const fileName = getUniqueQuoteFileName(app, person, about);
 	let replacement: QuoteReplacement | null = null;
-	if (selectedRange) {
+	if (replaceSelectionEnabled && selectedRange) {
 		const shouldReplace = await ConfirmModal.show(app, {
 			title: "Selected text",
 			message:
@@ -338,8 +349,12 @@ export const createQuoteUsingCurrentNoteAsSource = async (
 			);
 		}
 
-		app.workspace.getLeaf(false).openFile(file);
-	} else {
-		new Notice("Failed to create quote note. Template may be missing.");
+		if (open) {
+			await app.workspace.getLeaf(false).openFile(file);
+		}
+		return file;
 	}
+
+	new Notice("Failed to create quote note. Template may be missing.");
+	return null;
 };

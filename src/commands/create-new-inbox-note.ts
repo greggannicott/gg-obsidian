@@ -6,7 +6,7 @@ import {
 	vaultFileExists,
 } from "src/utilities";
 
-export type CreateInboxNoteOptions = { open?: boolean };
+export type CreateInboxNoteOptions = { open?: boolean; initialTitle?: string };
 
 function getUniqueInboxFileName(app: App, sanitizedName: string): string {
 	const path = `${sanitizedName}.md`;
@@ -36,6 +36,7 @@ export const createNewInboxNote = async (
 		title: "Create New Inbox Note",
 		placeholder: "Title\nBody...",
 		multiline: true,
+		value: options.initialTitle || undefined,
 	});
 	if (result.cancelled) return null;
 

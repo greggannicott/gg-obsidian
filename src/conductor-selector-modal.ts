@@ -45,6 +45,10 @@ export type ConductorSelectorOptions<T> = {
 	// Single-select items rendered ahead of the regular list, outside any
 	// grouping or Recent section. They still participate in search.
 	leadingItems?: T[];
+	// Dynamic leading items computed from the current query. When provided,
+	// these replace `leadingItems` and are always shown at the top (they do
+	// not need to fuzzy-match the query), so they can reflect the typed value.
+	getLeadingItems?: (query: string) => T[];
 	placeholder?: string;
 	emptyText?: string;
 	// Pre-fills the search input on open.
@@ -525,7 +529,9 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 		const q = query.trim();
 		const leadingItems = this.multiSelect
 			? []
-			: [...(this.options.leadingItems ?? [])];
+			: this.options.getLeadingItems
+				? this.options.getLeadingItems(q)
+				: [...(this.options.leadingItems ?? [])];
 		const leadingSet = new Set(leadingItems);
 		const allItems = [
 			...leadingItems,
@@ -570,9 +576,12 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 				.map((m) => m.item);
 		}
 
-		const visibleLeadingItems = leadingItems.filter((item) =>
-			items.includes(item),
-		);
+		// Dynamic leading items (getLeadingItems) always show at the top and
+		// are not subject to fuzzy filtering; static leadingItems keep the
+		// existing "only show when they match" behavior.
+		const visibleLeadingItems = this.options.getLeadingItems
+			? leadingItems
+			: leadingItems.filter((item) => items.includes(item));
 		const leadingEntries: ConductorSelectorEntry<T>[] = visibleLeadingItems.map(
 			(item) => ({ kind: "item" as const, item }),
 		);

@@ -3,7 +3,10 @@ import { showExperimentSelector } from "src/choose-experiment-modal";
 import { isNoteExperiment } from "src/experiments";
 import { createJournalNote, promptJournalNoteTitle } from "src/journal";
 
-export type CreateJournalNoteForExperimentOptions = { open?: boolean };
+export type CreateJournalNoteForExperimentOptions = {
+	open?: boolean;
+	initialTitle?: string;
+};
 
 export const createJournalNoteForExperiment = async (
 	app: App,
@@ -17,7 +20,7 @@ export const createJournalNoteForExperiment = async (
 	const experiments = await showExperimentSelector(app, preselectedFiles);
 	if (experiments.length === 0) return null;
 
-	const title = await promptJournalNoteTitle(app);
+	const title = await promptJournalNoteTitle(app, options.initialTitle);
 	if (!title) return null;
 
 	return await createJournalNote(app, title, (fm) => {

@@ -65,6 +65,7 @@ import { openNoteByTopic } from "./commands/open-note-by-topic";
 import { openTopic } from "./commands/open-topic";
 import { insertLinkByCategory } from "./commands/insert-link-by-category";
 import { openNoteByCategory } from "./commands/open-link-by-category";
+import { runOpenOrCreateNote } from "./commands/open-or-create-note";
 import {
 	openRandom,
 	openRandomAnything,
@@ -493,6 +494,12 @@ export default class ConductorObsidian extends Plugin {
 			id: "create-note",
 			name: "Create Note...",
 			callback: () => void createNote(this.app, "palette"),
+		});
+
+		this.addCommand({
+			id: "open-or-create-note",
+			name: "Open/Create Note...",
+			callback: () => void runOpenOrCreateNote(this.app, "open"),
 		});
 
 		this.addCommand({

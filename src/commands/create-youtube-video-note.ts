@@ -13,7 +13,7 @@ import {
 import { readClipboardText } from "../utilities";
 import { waitForVaultFile } from "../songs";
 
-export type CreateYouTubeVideoNoteOptions = { open?: boolean; replaceSelection?: boolean };
+export type CreateYouTubeVideoNoteOptions = { open?: boolean; replaceSelection?: boolean; query?: string };
 
 export const createYouTubeVideoNote = async (
 	app: App,
@@ -29,8 +29,11 @@ export const createYouTubeVideoNote = async (
 	const inVault = getVideoNotesBySource(app);
 
 	let initialValue = "";
+	const trimmedQuery = options.query?.trim();
 	const selectedUrl = extractYouTubeVideoId(selectedText.trim());
-	if (selectedUrl) {
+	if (trimmedQuery) {
+		initialValue = trimmedQuery;
+	} else if (selectedUrl) {
 		initialValue = selectedText.trim();
 	} else if (selectedText.trim()) {
 		initialValue = selectedText.trim();

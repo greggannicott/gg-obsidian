@@ -1,5 +1,8 @@
 import { App, TFile } from "obsidian";
-import { ConductorSelectorModal } from "./conductor-selector-modal";
+import {
+	ConductorSelectorModal,
+	ConductorSelectorOptions,
+} from "./conductor-selector-modal";
 import {
 	Experiment,
 	ExperimentKind,
@@ -191,15 +194,15 @@ export function showExperimentSelector(
 	});
 }
 
-export function showExperimentSelectorSingle(
+export function experimentSelectorOptionsSingle(
 	app: App,
 	preselectedFile?: TFile,
-): Promise<Experiment | null> {
+): ConductorSelectorOptions<Experiment> {
 	const items = getExperiments(app);
 	const preselectedPaths = new Set(
 		preselectedFile ? [preselectedFile.path] : [],
 	);
-	return ConductorSelectorModal.show<Experiment>(app, {
+	return {
 		items,
 		placeholder: "Filter experiments by name...",
 		emptyText: "No experiment notes found",
@@ -215,5 +218,15 @@ export function showExperimentSelectorSingle(
 		sortItems: compareExperiments,
 		groupings: experimentGroupings,
 		initialGroupingId: "type",
-	});
+	};
+}
+
+export function showExperimentSelectorSingle(
+	app: App,
+	preselectedFile?: TFile,
+): Promise<Experiment | null> {
+	return ConductorSelectorModal.show<Experiment>(
+		app,
+		experimentSelectorOptionsSingle(app, preselectedFile),
+	);
 }

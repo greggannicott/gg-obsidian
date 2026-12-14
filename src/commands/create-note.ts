@@ -14,6 +14,7 @@ import { openGeneralRotationPlaylistNote } from "./create-song-note-from-general
 import { createYouTubeVideoNote } from "./create-youtube-video-note";
 import { createYouTubeVideoNoteFromLiked } from "./create-youtube-video-note-from-liked";
 import { createQuote } from "./create-quote";
+import { sanitizeFileName } from "src/utilities";
 
 export type CreateNoteMode = "palette" | "inline";
 
@@ -23,26 +24,52 @@ type CreateNoteItem = {
 	run: (app: App, inline: boolean) => Promise<TFile | null>;
 };
 
-const PLAIN_NOTE_TEMPLATE = null;
+export type CreatePlainNoteOptions = {
+	open?: boolean;
+	inline?: boolean;
+	title?: string;
+};
 
-async function createPlainNote(
+// Creates a plain note. With no title this preserves the two existing entry
+// points: the palette uses Obsidian's built-in command, while the inline menu
+// creates an empty, uniqued note so there is something to link to. A title is
+// used as the filename so the combined open/create flow can seed it from the
+// text the user typed in the selector.
+export async function createPlainNote(
 	app: App,
-	inline: boolean,
+	options: CreatePlainNoteOptions = {},
 ): Promise<TFile | null> {
-	if (!inline) {
-		// Trigger Obsidian's built-in new-note command (respects default new-note location).
-		const cmd = (app as any).commands?.commands?.["file-explorer:new-file"];
-		if (cmd) {
-			(app as any).commands.executeCommandById("file-explorer:new-file");
-			return null;
+	const inline = options.inline ?? false;
+	const title = options.title?.trim();
+
+	if (!title) {
+		if (!inline) {
+			// Trigger Obsidian's built-in new-note command (respects default new-note location).
+			const cmd = (app as any).commands?.commands?.["file-explorer:new-file"];
+			if (cmd) {
+				(app as any).commands.executeCommandById("file-explorer:new-file");
+				return null;
+			}
+			// Fallback: create an untitled note in vault root and open it.
+			const file = await app.vault.create("Untitled.md", "");
+			await app.workspace.getLeaf(false).openFile(file);
+			return file;
 		}
-		// Fallback: create an untitled note in vault root and open it.
-		const file = await app.vault.create("Untitled.md", "");
-		await app.workspace.getLeaf(false).openFile(file);
+
+		// Inline mode: create an empty uniqued Untitled note so we can link to it.
+		let base = "Untitled";
+		let path = `${base}.md`;
+		let counter = 2;
+		while (app.vault.getFileByPath(path)) {
+			path = `${base} ${counter}.md`;
+			counter += 1;
+		}
+		const file = await app.vault.create(path, "");
+		await app.workspace.getLeaf("tab").openFile(file);
 		return file;
 	}
-	// Inline mode: create an empty uniqued Untitled note so we can link to it.
-	let base = "Untitled";
+
+	const base = sanitizeFileName(title) || "Untitled";
 	let path = `${base}.md`;
 	let counter = 2;
 	while (app.vault.getFileByPath(path)) {
@@ -50,12 +77,14 @@ async function createPlainNote(
 		counter += 1;
 	}
 	const file = await app.vault.create(path, "");
-	await app.workspace.getLeaf("tab").openFile(file);
+	if (options.open ?? inline) {
+		await app.workspace.getLeaf(inline ? "tab" : false).openFile(file);
+	}
 	return file;
 }
 
 const ITEMS: CreateNoteItem[] = [
-	{ label: "Plain Note", group: "Capture", run: (app, inline) => createPlainNote(app, inline) },
+	{ label: "Plain Note", group: "Capture", run: (app, inline) => createPlainNote(app, { inline }) },
 	{ label: "Inbox Note", group: "Capture", run: (app, inline) => createNewInboxNote(app, { open: !inline }) },
 	{ label: "Task", group: "Work", run: (app, inline) => showCreateTaskFlow(app, { open: !inline }) },
 	{ label: "Epic", group: "Work", run: (app, inline) => createEpic(app, { open: !inline }) },

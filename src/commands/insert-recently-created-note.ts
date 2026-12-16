@@ -19,6 +19,7 @@ export const insertRecentlyCreatedNote = async (app: App): Promise<boolean> => {
 			(file) =>
 				file.path !== activeView.file?.path &&
 				!file.path.startsWith("_templates/") &&
+			!file.path.startsWith("_inbox/") &&
 				moment(file.stat.ctime).format("YYYY-MM-DD") === today,
 		)
 		.sort(

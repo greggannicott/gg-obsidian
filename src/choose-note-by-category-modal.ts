@@ -1,4 +1,4 @@
-import { App, Notice, TFile, parseFrontMatterStringArray } from "obsidian";
+import { App, Notice, TFile, moment, parseFrontMatterStringArray } from "obsidian";
 import {
 	ConductorSelectorModal,
 	ConductorSelectorOptions,
@@ -194,7 +194,11 @@ async function selectExistingWithOptions<T>(
 	return selected ? { kind: "note", ...selected } : null;
 }
 
-type BrowseChoice = { kind: "any-note" } | { kind: "topic" };
+type BrowseChoice =
+	| { kind: "any-note" }
+	| { kind: "topic" }
+	| { kind: "recently-created" }
+	| { kind: "recently-modified" };
 type CategoryChoice = string | BrowseChoice;
 
 function isBrowseChoice(choice: CategoryChoice): choice is BrowseChoice {
@@ -222,6 +226,8 @@ async function pickCategory(
 	if (includeStandalone && standalone.includes(ANY_NOTE_CATEGORY)) {
 		browse.push({ kind: "any-note" });
 	}
+	browse.push({ kind: "recently-created" });
+	browse.push({ kind: "recently-modified" });
 	if (getTopics(app).length > 0) {
 		browse.push({ kind: "topic" });
 	}
@@ -235,24 +241,45 @@ async function pickCategory(
 		items,
 		placeholder: "Select a category...",
 		emptyText: "No categories found",
-		getText: (choice) =>
-			typeof choice === "string"
-				? getCategoryPickerLabel(choice)
-				: choice.kind === "any-note"
-					? getCategoryPickerLabel(ANY_NOTE_CATEGORY)
-					: "Topic",
-		getSearchText: (choice) =>
-			typeof choice === "string"
-				? `${getCategoryPickerLabel(choice)} ${choice}`
-				: choice.kind === "any-note"
-					? "any note browse all create plain"
-					: "Topic note by topic",
-		getSubtext: (choice) =>
-			typeof choice === "string"
-				? null
-				: choice.kind === "any-note"
-					? "Browse or create any note in the vault"
-					: "Browse notes by topic",
+		getText: (choice) => {
+			if (typeof choice === "string") return getCategoryPickerLabel(choice);
+			switch (choice.kind) {
+				case "any-note":
+					return getCategoryPickerLabel(ANY_NOTE_CATEGORY);
+				case "topic":
+					return "Topic";
+				case "recently-created":
+					return "Recently Created";
+				case "recently-modified":
+					return "Recently Modified";
+			}
+		},
+		getSearchText: (choice) => {
+			if (typeof choice === "string") return `${getCategoryPickerLabel(choice)} ${choice}`;
+			switch (choice.kind) {
+				case "any-note":
+					return "any note browse all create plain";
+				case "topic":
+					return "Topic note by topic";
+				case "recently-created":
+					return "recently created notes today new";
+				case "recently-modified":
+					return "recently modified notes today changed edited";
+			}
+		},
+		getSubtext: (choice) => {
+			if (typeof choice === "string") return null;
+			switch (choice.kind) {
+				case "any-note":
+					return "Browse or create any note in the vault";
+				case "topic":
+					return "Browse notes by topic";
+				case "recently-created":
+					return "Notes created today";
+				case "recently-modified":
+					return "Notes modified today";
+			}
+		},
 		sortItems: (a, b) => {
 			if (isBrowseChoice(a) && isBrowseChoice(b)) return 0;
 			if (isBrowseChoice(a)) return -1;
@@ -388,8 +415,17 @@ export async function selectNoteByCategory(
 	const category = await pickCategory(app, options.preselectCategory);
 	if (!category) return null;
 	if (isBrowseChoice(category)) {
-		// "Any Note" is a creation entry offered by the open/create flow only.
-		return category.kind === "topic" ? selectNoteByTopic(app) : null;
+		switch (category.kind) {
+			case "topic":
+				return selectNoteByTopic(app);
+			case "recently-created":
+				return selectRecentNotes(app, "created", { currentFile: options.currentFile });
+			case "recently-modified":
+				return selectRecentNotes(app, "modified", { currentFile: options.currentFile });
+			case "any-note":
+				// "Any Note" is a creation entry offered by the open/create flow only.
+				return null;
+		}
 	}
 
 	const context = selectorContext(options);
@@ -429,11 +465,73 @@ export async function selectNoteOrCreateByCategory(
 	const category = await pickCategory(app, options.preselectCategory, true);
 	if (!category) return null;
 	if (isBrowseChoice(category)) {
-		return category.kind === "topic"
-			? selectNoteByTopic(app)
-			: selectAnyNote(app, options);
+		switch (category.kind) {
+			case "topic":
+				return selectNoteByTopic(app);
+			case "any-note":
+				return selectAnyNote(app, options);
+			case "recently-created":
+				return selectRecentNotes(app, "created", options);
+			case "recently-modified":
+				return selectRecentNotes(app, "modified", options);
+		}
 	}
 	return selectNotesInCategory(app, category, options);
+}
+
+function getRecentNotes(
+	app: App,
+	mode: "created" | "modified",
+	currentFile?: TFile | null,
+): TFile[] {
+	const today = moment().format("YYYY-MM-DD");
+	return app.vault
+		.getMarkdownFiles()
+		.filter((file) => {
+			if (file.path.startsWith("_templates/")) return false;
+			if (file.path.startsWith("_inbox/")) return false;
+			if (currentFile && file.path === currentFile.path) return false;
+			const ts = mode === "created" ? file.stat.ctime : file.stat.mtime;
+			return moment(ts).format("YYYY-MM-DD") === today;
+		})
+		.sort((a, b) => {
+			const ta = mode === "created" ? a.stat.ctime : a.stat.mtime;
+			const tb = mode === "created" ? b.stat.ctime : b.stat.mtime;
+			return tb - ta || a.basename.localeCompare(b.basename);
+		});
+}
+
+async function selectRecentNotes(
+	app: App,
+	mode: "created" | "modified",
+	options: {
+		currentFile?: TFile | null;
+		associations?: NoteAssociations | null;
+	},
+): Promise<ResolvedNoteSelection | null> {
+	const files = getRecentNotes(app, mode, options.currentFile);
+	const label = mode === "created" ? "created" : "modified";
+	if (files.length === 0) {
+		new Notice(`No notes ${label} today`);
+		return null;
+	}
+	const getTime = (file: TFile): string =>
+		moment(mode === "created" ? file.stat.ctime : file.stat.mtime).format("HH:mm");
+	const selected = await ConductorSelectorModal.show(app, {
+		items: files,
+		placeholder: `Select a note ${label} today...`,
+		emptyText: `No notes ${label} today`,
+		getText: (file) => file.basename,
+		getTitlePrefix: getTime,
+		getSearchText: (file) => `${getTime(file)} ${file.basename}`,
+		sortItems: (a, b) => {
+			const ta = mode === "created" ? a.stat.ctime : a.stat.mtime;
+			const tb = mode === "created" ? b.stat.ctime : b.stat.mtime;
+			return tb - ta || a.basename.localeCompare(b.basename);
+		},
+	});
+	if (!selected) return null;
+	return { kind: "note", file: selected, label: selected.basename };
 }
 
 // "Any Note" is the catch-all browse entry: every markdown note in the vault,

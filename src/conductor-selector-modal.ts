@@ -233,6 +233,7 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 	private readonly multiSelect: boolean;
 	private selectedItems: Set<T> = new Set();
 	private itemByElement = new WeakMap<HTMLElement, T>();
+	private entryByElement = new WeakMap<HTMLElement, ConductorSelectorEntry<T>>();
 	private suggestionListEl: HTMLElement | null = null;
 	private readonly getRecentItemId: (item: T) => string;
 	private readonly recentLimit: number;
@@ -345,13 +346,17 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 	}
 
 	/**
-	 * Highlight the configured item whenever the suggestion list renders.
+	 * Keep the highlighted row sensible whenever the suggestion list renders.
 	 * Obsidian resets the selection to the first row on every update, so wrap
 	 * the chooser's `setSuggestions` rather than setting the row once.
+	 *
+	 * - If an explicit initial item is configured, highlight it when present.
+	 * - Otherwise (and also as a fallback when filtering), avoid landing on a
+	 *   group header and auto-highlight the sole actionable result when there
+	 *   is only one.
 	 */
 	private applyInitialSelectedItem(): void {
 		const initialItem = this.options.initialSelectedItem;
-		if (initialItem === undefined) return;
 
 		const chooser = (
 			this as unknown as {
@@ -360,15 +365,49 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 		).chooser;
 		if (!chooser) return;
 
+		const isActionable = (
+			entry: ConductorSelectorEntry<T> | undefined,
+		): boolean => entry?.kind === "item" || entry?.kind === "custom";
+
 		const setSuggestions = chooser.setSuggestions.bind(chooser);
 		chooser.setSuggestions = (values) => {
 			setSuggestions(values);
-			if (!values) return;
-			const index = values.findIndex(
-				(entry) =>
-					entry.kind === "item" && entry.item === initialItem,
-			);
-			if (index >= 0) chooser.setSelectedItem(index, null);
+			if (!values || values.length === 0) return;
+
+			if (initialItem !== undefined) {
+				const initialIndex = values.findIndex(
+					(entry) =>
+						entry.kind === "item" && entry.item === initialItem,
+				);
+				if (initialIndex >= 0) {
+					chooser.setSelectedItem(initialIndex, null);
+					return;
+				}
+			}
+
+			const actionableIndexes: number[] = [];
+			for (let i = 0; i < values.length; i++) {
+				if (isActionable(values[i])) actionableIndexes.push(i);
+			}
+			if (actionableIndexes.length === 0) return;
+
+			// If only one actionable option is visible, highlight it so Enter
+			// confirms it without extra navigation.
+			if (actionableIndexes.length === 1) {
+				chooser.setSelectedItem(actionableIndexes[0], null);
+				return;
+			}
+
+			// Don't leave focus on a non-selectable group header.
+			const selectedIndex =
+				(
+					chooser as unknown as {
+						selectedItem?: number;
+					}
+				).selectedItem ?? 0;
+			if (!isActionable(values[selectedIndex])) {
+				chooser.setSelectedItem(actionableIndexes[0], null);
+			}
 		};
 	}
 
@@ -781,6 +820,8 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 			// Distinct from a normal row: the value doesn't exist yet, so say so
 			// rather than letting it look like a note that failed to load.
 			el.addClass("conductor-suggest-custom");
+			this.suggestionListEl = el.parentElement;
+			this.entryByElement.set(el, item);
 			const customRow = el.createDiv({ cls: "conductor-suggest-row" });
 			const customBody = customRow.createDiv({
 				cls: "conductor-suggest-body",
@@ -799,10 +840,11 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 			return;
 		}
 
-		// Track the list container and element->item mapping so multi-select
-		// can find and toggle whatever row is currently highlighted.
+		// Track the list container and element->entry mapping so selection
+		// logic can find the currently rendered actionable rows.
 		this.suggestionListEl = el.parentElement;
 		this.itemByElement.set(el, item.item);
+		this.entryByElement.set(el, item);
 
 		const row = el.createDiv({ cls: "conductor-suggest-row" });
 
@@ -922,6 +964,18 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 		if (value.kind === "header") {
 			if (!(this.multiSelect && !(evt instanceof MouseEvent))) {
 				evt.preventDefault();
+				// Safety net: if the header is somehow focused but there is only
+				// one actionable option, confirm it instead of doing nothing.
+				if (!(evt instanceof MouseEvent)) {
+					const only = this.getOnlyActionableItem();
+					if (only !== null) {
+						if (!this.multiSelect && this.options.onSelectAsync) {
+							if (!this.busy) this.handleSingleSelection(only, evt);
+						} else {
+							this.confirmSingleActionableItem(only);
+						}
+					}
+				}
 				return;
 			}
 			super.selectSuggestion(value, evt);
@@ -1086,6 +1140,53 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 			".suggestion-item:not(.conductor-suggest-header)",
 		);
 		return el ? (this.itemByElement.get(el) ?? null) : null;
+	}
+
+	// Returns the only actionable item currently rendered (a real item or a
+	// single "Use …" custom entry). Returns null when there are zero or
+	// multiple actionable options, or when the only option is a custom row
+	// that cannot be resolved.
+	private getOnlyActionableItem(): T | null {
+		const actionable: T[] = [];
+		const elements =
+			this.suggestionListEl?.querySelectorAll<HTMLElement>(".suggestion-item") ??
+			[];
+		for (const el of Array.from(elements)) {
+			const entry = this.entryByElement.get(el);
+			if (!entry || entry.kind === "header") continue;
+			if (entry.kind === "custom") {
+				const custom = this.options.getCustomItem?.(entry.text);
+				if (custom !== undefined) actionable.push(custom);
+				continue;
+			}
+			actionable.push(entry.item);
+		}
+		return actionable.length === 1 ? (actionable[0] ?? null) : null;
+	}
+
+	// Confirm a known actionable item using the normal single-select path
+	// (including recent-recording and async selection handling).
+	private confirmSingleActionableItem(item: T): void {
+		if (this.options.onSelectAsync) {
+			if (!this.busy) {
+				this.handleSingleSelection(
+					item,
+					new KeyboardEvent("keydown", { key: "Enter" }),
+				);
+			}
+			return;
+		}
+		if (this.options.recentKey) {
+			recordRecentSelection(
+				this.options.recentKey,
+				item,
+				this.getRecentItemId,
+				this.recentLimit,
+			);
+		}
+		this.options.onSelect?.(item);
+		this.resolveSelection = null;
+		this.close();
 	}
 
 	static show<T>(

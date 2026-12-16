@@ -25,14 +25,17 @@ function getUniqueExperimentFileName(app: App, sanitizedName: string): string {
 	return candidate;
 }
 
+export type ExperimentTemplate = "Short Experiment" | "Long Experiment";
+
 export async function createNewExperiment(
 	app: App,
 	name: string,
+	template: ExperimentTemplate = "Short Experiment",
 ): Promise<TFile | null> {
 	const sanitizedName = sanitizeFileName(name);
 	if (!sanitizedName) return null;
 	const fileName = getUniqueExperimentFileName(app, sanitizedName);
-	return createFileFromTemplate(app, `${fileName}.md`, "Short Experiment");
+	return createFileFromTemplate(app, `${fileName}.md`, template);
 }
 
 export function getExperiments(app: App): Experiment[] {

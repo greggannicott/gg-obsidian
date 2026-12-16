@@ -11,9 +11,7 @@ import {
 } from "obsidian";
 import { insertProjectLink } from "./commands/insert-project-link";
 import { insertTaskLinks } from "./commands/insert-task-links";
-import { insertInboxLink } from "./commands/insert-inbox-link";
 import { insertRecentlyCreatedNote } from "./commands/insert-recently-created-note";
-import { insertExperiment } from "./commands/insert-experiment";
 import { runOpenOrCreateNote } from "./commands/open-or-create-note";
 
 type MenuAction = {
@@ -40,9 +38,6 @@ const MENU: MenuEntry[] = [
 		label: "Insert Recently Created Note",
 		run: (app) => insertRecentlyCreatedNote(app),
 	},
-	{ kind: "action", label: "Insert Inbox Link", run: (app) => insertInboxLink(app) },
-	DIVIDER,
-	{ kind: "action", label: "Insert Experiment", run: (app) => insertExperiment(app) },
 	DIVIDER,
 	{ kind: "action", label: "Insert Project", run: (app) => insertProjectLink(app) },
 	{ kind: "action", label: "Insert Tasks", run: (app) => insertTaskLinks(app) },

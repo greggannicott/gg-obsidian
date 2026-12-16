@@ -20,7 +20,7 @@ import {
 } from "../choose-project-note-modal";
 import { getEpics } from "../epics";
 import { getProjects, Project } from "../projects";
-import { getNoteTitle } from "../utilities";
+import { getInboxDateGrouping, getInboxFiles, getNoteTitle } from "../utilities";
 import { getTopicNamesForNote } from "../topics";
 import {
 	BACKLOG_ITEM_STATUSES,
@@ -493,6 +493,21 @@ function epicSelector(app: App): CategorySelectorDefinition<EpicChoice> {
 	};
 }
 
+async function promptForExperimentName(
+	app: App,
+	initialValue = "",
+): Promise<string | null> {
+	const { TextInputModal } = await import("../text-input-modal");
+	const result = await TextInputModal.show(app, {
+		title: "Experiment Name",
+		placeholder: "Enter experiment name...",
+		value: initialValue || undefined,
+	});
+	if (result.cancelled) return null;
+	const name = result.value.trim();
+	return name || null;
+}
+
 // --- Canonical category registry ---
 //
 // This is the single place where a category's picker/creation/context-panel/
@@ -519,10 +534,25 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 	},
 	Inbox: {
 		group: "Capture",
+		standalone: true,
+		pickerLabel: "Inbox Note",
+		selector: {
+			buildOptions: (app) =>
+				fileSelector({
+					items: getInboxFiles(app).sort((a, b) =>
+						a.basename.localeCompare(b.basename),
+					),
+					placeholder: "Select an inbox note...",
+					emptyText: "No inbox notes found",
+					getText: (file) => file.basename,
+					groupings: [getInboxDateGrouping(app)],
+				}),
+		},
 		creation: {
 			kind: "bespoke",
 			label: (query) =>
 				query ? `+ Create “${query}” Inbox Note…` : "+ Create new Inbox Note…",
+			meta: "Create a new inbox note",
 			create: async (app, query, options) =>
 				(await import("src/commands/create-new-inbox-note")).createNewInboxNote(app, {
 					open: options.open ?? false,
@@ -652,6 +682,46 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 					? { file: experiment.file, label: experiment.name }
 					: null;
 			},
+		},
+		creation: {
+			kind: "bespoke",
+			label: (query) =>
+				query
+					? `+ Create “${query}” Short Experiment…`
+					: "+ Create new Short Experiment…",
+			meta: "Create a new short experiment note",
+			create: async (app, query, options) => {
+				const title =
+					query.trim() ||
+					(await promptForExperimentName(app, options.selectedText ?? ""));
+				if (!title) return null;
+				return (await import("src/experiments")).createNewExperiment(
+					app,
+					title,
+					"Short Experiment",
+				);
+			},
+			variants: [
+				{
+					id: "long-experiment",
+					label: (query) =>
+						query
+							? `+ Create “${query}” Long Experiment…`
+							: "+ Create new Long Experiment…",
+					meta: "Create a new long experiment note",
+					create: async (app, query, options) => {
+						const title =
+							query.trim() ||
+							(await promptForExperimentName(app, options.selectedText ?? ""));
+						if (!title) return null;
+						return (await import("src/experiments")).createNewExperiment(
+							app,
+							title,
+							"Long Experiment",
+						);
+					},
+				},
+			],
 		},
 	},
 

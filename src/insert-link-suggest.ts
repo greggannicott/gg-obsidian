@@ -5,13 +5,12 @@ import {
 	EditorSuggest,
 	EditorSuggestContext,
 	EditorSuggestTriggerInfo,
+	MarkdownView,
 	Plugin,
 	TFile,
 } from "obsidian";
-import { insertLinkByCategory } from "./commands/insert-link-by-category";
 import { insertLinkByTopic } from "./commands/insert-link-by-topic";
 import { insertProjectLink } from "./commands/insert-project-link";
-import { insertProjectNote } from "./commands/insert-project-note";
 import { insertTaskLinks } from "./commands/insert-task-links";
 import { insertInboxLink } from "./commands/insert-inbox-link";
 import { insertRecentlyCreatedNote } from "./commands/insert-recently-created-note";
@@ -20,7 +19,6 @@ import type { SelectionRange } from "./editor-utils";
 import { createNote } from "./commands/create-note";
 import { runOpenOrCreateNote } from "./commands/open-or-create-note";
 import { TextInputModal } from "./text-input-modal";
-import { MarkdownView } from "obsidian";
 
 type MenuAction = {
 	kind: "action";
@@ -35,7 +33,6 @@ type MenuEntry = MenuAction | { kind: "divider" };
 const DIVIDER: MenuEntry = { kind: "divider" };
 
 const MENU: MenuEntry[] = [
-	{ kind: "action", label: "Insert Link by Category", run: (app) => insertLinkByCategory(app) },
 	{ kind: "action", label: "Insert Link by Topic", run: (app) => insertLinkByTopic(app) },
 	DIVIDER,
 	{ kind: "action", label: "Insert New Note", run: (app) => insertCreateNote(app) },
@@ -50,17 +47,11 @@ const MENU: MenuEntry[] = [
 		run: (app) => insertRecentlyCreatedNote(app),
 	},
 	{ kind: "action", label: "Insert Inbox Link", run: (app) => insertInboxLink(app) },
-	{
-		kind: "action",
-		label: "Insert Journal Link",
-		run: (app) => insertLinkByCategory(app, { preselectCategory: "Journal" }),
-	},
 	DIVIDER,
 	{ kind: "action", label: "Insert Experiment", run: (app) => insertExperiment(app) },
 	DIVIDER,
 	{ kind: "action", label: "Insert Project", run: (app) => insertProjectLink(app) },
 	{ kind: "action", label: "Insert Tasks", run: (app) => insertTaskLinks(app) },
-	{ kind: "action", label: "Insert Project Note", run: (app) => insertProjectNote(app) },
 ];
 
 function isInCodeBlockOrFrontmatter(

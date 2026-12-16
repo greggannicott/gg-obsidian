@@ -32,7 +32,7 @@ const MENU: MenuEntry[] = [
 		run: (app) => runOpenOrCreateNote(app, "insert"),
 	},
 	DIVIDER,
-	{ kind: "action", label: "Insert Project", run: (app) => insertProjectLink(app) },
+	{ kind: "action", label: "Insert Projects", run: (app) => insertProjectLink(app) },
 	{ kind: "action", label: "Insert Tasks", run: (app) => insertTaskLinks(app) },
 ];
 

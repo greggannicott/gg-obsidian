@@ -800,7 +800,7 @@ export default class ConductorObsidian extends Plugin {
 
 		this.addCommand({
 			id: "insert-project-link",
-			name: "Insert Project",
+			name: "Insert Projects",
 			callback: () => void insertProjectLink(this.app),
 		});
 

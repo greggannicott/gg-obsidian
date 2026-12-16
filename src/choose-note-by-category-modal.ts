@@ -198,7 +198,8 @@ type BrowseChoice =
 	| { kind: "any-note" }
 	| { kind: "topic" }
 	| { kind: "recently-created" }
-	| { kind: "recently-modified" };
+	| { kind: "recently-modified" }
+	| { kind: "recently-opened" };
 type CategoryChoice = string | BrowseChoice;
 
 function isBrowseChoice(choice: CategoryChoice): choice is BrowseChoice {
@@ -228,6 +229,7 @@ async function pickCategory(
 	}
 	browse.push({ kind: "recently-created" });
 	browse.push({ kind: "recently-modified" });
+	browse.push({ kind: "recently-opened" });
 	if (getTopics(app).length > 0) {
 		browse.push({ kind: "topic" });
 	}
@@ -252,6 +254,8 @@ async function pickCategory(
 					return "Recently Created";
 				case "recently-modified":
 					return "Recently Modified";
+				case "recently-opened":
+					return "Recently Opened";
 			}
 		},
 		getSearchText: (choice) => {
@@ -265,6 +269,8 @@ async function pickCategory(
 					return "recently created notes today new";
 				case "recently-modified":
 					return "recently modified notes today changed edited";
+				case "recently-opened":
+					return "recently opened notes history recent";
 			}
 		},
 		getSubtext: (choice) => {
@@ -278,6 +284,8 @@ async function pickCategory(
 					return "Notes created today";
 				case "recently-modified":
 					return "Notes modified today";
+				case "recently-opened":
+					return "Notes you opened recently";
 			}
 		},
 		sortItems: (a, b) => {
@@ -422,6 +430,8 @@ export async function selectNoteByCategory(
 				return selectRecentNotes(app, "created", { currentFile: options.currentFile });
 			case "recently-modified":
 				return selectRecentNotes(app, "modified", { currentFile: options.currentFile });
+			case "recently-opened":
+				return selectRecentlyOpenedNotes(app, { currentFile: options.currentFile });
 			case "any-note":
 				// "Any Note" is a creation entry offered by the open/create flow only.
 				return null;
@@ -474,6 +484,8 @@ export async function selectNoteOrCreateByCategory(
 				return selectRecentNotes(app, "created", options);
 			case "recently-modified":
 				return selectRecentNotes(app, "modified", options);
+			case "recently-opened":
+				return selectRecentlyOpenedNotes(app, options);
 		}
 	}
 	return selectNotesInCategory(app, category, options);
@@ -529,6 +541,48 @@ async function selectRecentNotes(
 			const tb = mode === "created" ? b.stat.ctime : b.stat.mtime;
 			return tb - ta || a.basename.localeCompare(b.basename);
 		},
+	});
+	if (!selected) return null;
+	return { kind: "note", file: selected, label: selected.basename };
+}
+
+function getRecentlyOpenedNotes(
+	app: App,
+	currentFile?: TFile | null,
+): TFile[] {
+	const seen = new Set<string>();
+	const files: TFile[] = [];
+	for (const path of app.workspace.getLastOpenFiles()) {
+		if (!path || path.startsWith("_templates/")) continue;
+		if (currentFile && path === currentFile.path) continue;
+		if (seen.has(path)) continue;
+		const file = app.vault.getFileByPath(path);
+		if (!file) continue;
+		seen.add(path);
+		files.push(file);
+	}
+	return files;
+}
+
+async function selectRecentlyOpenedNotes(
+	app: App,
+	options: {
+		currentFile?: TFile | null;
+		associations?: NoteAssociations | null;
+	},
+): Promise<ResolvedNoteSelection | null> {
+	const files = getRecentlyOpenedNotes(app, options.currentFile);
+	if (files.length === 0) {
+		new Notice("No recently opened notes found");
+		return null;
+	}
+	const selected = await ConductorSelectorModal.show(app, {
+		items: files,
+		placeholder: "Select a recently opened note...",
+		emptyText: "No recently opened notes found",
+		getText: (file) => file.basename,
+		getSubtext: (file) => file.path !== `${file.basename}.md` ? file.path : null,
+		getSearchText: (file) => `${file.basename} ${file.path}`,
 	});
 	if (!selected) return null;
 	return { kind: "note", file: selected, label: selected.basename };

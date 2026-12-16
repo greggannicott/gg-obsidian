@@ -25,6 +25,28 @@ export function getDefinedCategories(): string[] {
 	return Object.keys(CATEGORY_DEFINITIONS);
 }
 
+// Category names are also the frontmatter values, so the picker shows a
+// friendlier plural label instead. The "(Category)" qualifier used to
+// disambiguate a few names is dropped since the context makes it redundant.
+const PICKER_LABEL_IRREGULARS: Record<string, string> = {
+	person: "People",
+	wisdom: "Wisdom",
+};
+
+function pluralizePickerLabel(category: string): string {
+	const base = category.replace(/\s*\(Category\)\s*$/i, "").trim();
+	const irregular = PICKER_LABEL_IRREGULARS[base.toLowerCase()];
+	if (irregular) return irregular;
+	if (/(?:s|x|z|ch|sh)$/i.test(base)) return `${base}es`;
+	if (/[^aeiou]y$/i.test(base)) return `${base.slice(0, -1)}ies`;
+	return `${base}s`;
+}
+
+/** Label used for a category in the open/create picker. */
+export function getCategoryPickerLabel(category: string): string {
+	return getCategoryDefinition(category).pickerLabel;
+}
+
 /** Returns the effective definition, including defaults for unknown categories. */
 export function getCategoryDefinition(
 	category: string,
@@ -35,6 +57,7 @@ export function getCategoryDefinition(
 		group: raw.group ?? DEFAULT_CATEGORY_GROUP,
 		includeInPicker: raw.includeInPicker ?? true,
 		standalone: raw.standalone ?? false,
+		pickerLabel: raw.pickerLabel ?? pluralizePickerLabel(category),
 		display: raw.display ?? DEFAULT_DISPLAY_CONFIG,
 		selector: raw.selector ?? null,
 		creation: {

@@ -36,10 +36,11 @@ import {
 	getPersonType,
 	linkedNames,
 } from "./frontmatter";
-import type {
-	CategoryDefinition,
-	CategoryDisplayConfig,
-	CategorySelectorDefinition,
+import {
+	ANY_NOTE_CATEGORY,
+	type CategoryDefinition,
+	type CategoryDisplayConfig,
+	type CategorySelectorDefinition,
 } from "./types";
 
 // Journal basenames look like "2026-08-21 1200 - Title" or
@@ -501,11 +502,14 @@ function epicSelector(app: App): CategorySelectorDefinition<EpicChoice> {
 export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 	// --- Capture ---
 
-	"Plain Note": {
+	[ANY_NOTE_CATEGORY]: {
 		group: "Capture",
 		standalone: true,
+		pickerLabel: "Any Note",
 		creation: {
 			kind: "bespoke",
+			label: (query) =>
+				query ? `+ Create “${query}” note…` : "+ Create any note…",
 			create: async (app, query, options) =>
 				(await import("src/commands/create-note")).createPlainNote(app, {
 					open: options.open ?? false,

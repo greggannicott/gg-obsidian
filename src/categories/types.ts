@@ -20,6 +20,9 @@ export type CategoryGroup = (typeof CATEGORY_GROUPS)[number];
 export const DEFAULT_CATEGORY_GROUP: CategoryGroup = "Other";
 export const DEFAULT_CATEGORY_DIRECTORY = "References/";
 
+// The standalone category used by the picker's "Any Note" browse entry.
+export const ANY_NOTE_CATEGORY = "Plain Note";
+
 /** How notes in a category are rendered and searched by the selector. */
 export type CategoryDisplayConfig = {
 	getText: (app: App, file: TFile) => string;
@@ -135,6 +138,8 @@ export type CategoryDefinition = {
 	group?: CategoryGroup;
 	includeInPicker?: boolean;
 	standalone?: boolean;
+	/** Label shown in the open/create category picker (defaults to a pluralised name). */
+	pickerLabel?: string;
 	display?: CategoryDisplayConfig;
 	selector?: CategorySelectorConfig;
 	creation?: CategoryCreationConfig;
@@ -147,6 +152,7 @@ export type EffectiveCategoryDefinition = {
 	group: CategoryGroup;
 	includeInPicker: boolean;
 	standalone: boolean;
+	pickerLabel: string;
 	display: CategoryDisplayConfig;
 	selector: CategorySelectorConfig | null;
 	creation: Required<

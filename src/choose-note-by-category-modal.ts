@@ -4,11 +4,13 @@ import {
 	ConductorSelectorOptions,
 } from "./conductor-selector-modal";
 import {
+	ANY_NOTE_CATEGORY,
 	buildCategoryNoteSelector,
 	canCreateCategory,
 	CATEGORY_GROUPS,
 	getCategoryCreateVariants,
 	getCategoryGroup,
+	getCategoryPickerLabel,
 	getCategorySelectorConfig,
 	getCreateChoiceLabel,
 	getCreateChoiceMeta,
@@ -110,7 +112,12 @@ function withCreateRow<T>(
 			isCreateChoice(choice) ? null : (base.getCover?.(choice) ?? null),
 		getMeta: (choice, ctx) =>
 			isCreateChoice(choice)
-				? [{ value: getCreateChoiceMeta(category, choice.variantId) }]
+				? [
+						{
+							value: getCreateChoiceMeta(category, choice.variantId),
+							truncate: false,
+						},
+					]
 				: (base.getMeta?.(choice, ctx) ?? null),
 		getTitleRightMeta: (choice, ctx) =>
 			isCreateChoice(choice)
@@ -187,7 +194,12 @@ async function selectExistingWithOptions<T>(
 	return selected ? { kind: "note", ...selected } : null;
 }
 
-type CategoryChoice = string | { kind: "topic" };
+type BrowseChoice = { kind: "any-note" } | { kind: "topic" };
+type CategoryChoice = string | BrowseChoice;
+
+function isBrowseChoice(choice: CategoryChoice): choice is BrowseChoice {
+	return typeof choice !== "string";
+}
 
 async function pickCategory(
 	app: App,
@@ -198,35 +210,54 @@ async function pickCategory(
 	const standalone = includeStandalone ? getStandaloneCategories() : [];
 	const categories = [...new Set([...vaultCategories, ...standalone])]
 		.filter(isCategoryIncludedInPicker)
-		.sort((a, b) => a.localeCompare(b));
+		// "Any Note" lives in the Browse section rather than its category group.
+		.filter((category) => category !== ANY_NOTE_CATEGORY)
+		.sort((a, b) =>
+			getCategoryPickerLabel(a).localeCompare(getCategoryPickerLabel(b)),
+		);
 	if (preselectCategory && categories.includes(preselectCategory)) {
 		return preselectCategory;
 	}
-	if (categories.length === 0 && getTopics(app).length === 0) {
+	const browse: BrowseChoice[] = [];
+	if (includeStandalone && standalone.includes(ANY_NOTE_CATEGORY)) {
+		browse.push({ kind: "any-note" });
+	}
+	if (getTopics(app).length > 0) {
+		browse.push({ kind: "topic" });
+	}
+	if (categories.length === 0 && browse.length === 0) {
 		new Notice("No categories found");
 		return null;
 	}
 
-	const items: CategoryChoice[] = [{ kind: "topic" }, ...categories];
+	const items: CategoryChoice[] = [...browse, ...categories];
 	return ConductorSelectorModal.show<CategoryChoice>(app, {
 		items,
 		placeholder: "Select a category...",
 		emptyText: "No categories found",
 		getText: (choice) =>
-			typeof choice === "string" ? choice : "Topic",
+			typeof choice === "string"
+				? getCategoryPickerLabel(choice)
+				: choice.kind === "any-note"
+					? getCategoryPickerLabel(ANY_NOTE_CATEGORY)
+					: "Topic",
 		getSearchText: (choice) =>
 			typeof choice === "string"
-				? choice
-				: "Topic note by topic",
+				? `${getCategoryPickerLabel(choice)} ${choice}`
+				: choice.kind === "any-note"
+					? "any note browse all create plain"
+					: "Topic note by topic",
 		getSubtext: (choice) =>
 			typeof choice === "string"
 				? null
-				: "Browse notes by topic",
+				: choice.kind === "any-note"
+					? "Browse or create any note in the vault"
+					: "Browse notes by topic",
 		sortItems: (a, b) => {
-			if (typeof a !== "string" && typeof b !== "string") return 0;
-			if (typeof a !== "string") return -1;
-			if (typeof b !== "string") return 1;
-			return a.localeCompare(b);
+			if (isBrowseChoice(a) && isBrowseChoice(b)) return 0;
+			if (isBrowseChoice(a)) return -1;
+			if (isBrowseChoice(b)) return 1;
+			return getCategoryPickerLabel(a).localeCompare(getCategoryPickerLabel(b));
 		},
 		groupings: [
 			{
@@ -234,7 +265,7 @@ async function pickCategory(
 				label: "Group",
 				buildGroups: (choices) => {
 					const categoryItems = choices.filter(
-						(choice): choice is string => typeof choice === "string",
+						(choice): choice is string => !isBrowseChoice(choice),
 					);
 					const groups: { header: string; items: CategoryChoice[] }[] =
 						CATEGORY_GROUPS.map((header) => ({
@@ -243,11 +274,9 @@ async function pickCategory(
 								(category) => getCategoryGroup(category) === header,
 							) as CategoryChoice[],
 						}));
-					const topic = choices.find(
-						(choice): choice is { kind: "topic" } => typeof choice !== "string",
-					);
-					if (topic) {
-						groups.unshift({ header: "Browse", items: [topic] });
+					const browseItems = choices.filter(isBrowseChoice);
+					if (browseItems.length > 0) {
+						groups.unshift({ header: "Browse", items: browseItems });
 					}
 					return groups;
 				},
@@ -320,7 +349,7 @@ async function selectNoteByTopic(app: App): Promise<ResolvedNoteSelection | null
 				: choice.basename,
 		getMeta: (choice) =>
 			isCreateChoice(choice)
-				? [{ value: `Assign topic [[${topic.name}]]` }]
+				? [{ value: `Assign topic [[${topic.name}]]`, truncate: false }]
 				: null,
 		getRecentItemId: (choice) =>
 			isCreateChoice(choice)
@@ -358,7 +387,10 @@ export async function selectNoteByCategory(
 ): Promise<SelectedNote | null> {
 	const category = await pickCategory(app, options.preselectCategory);
 	if (!category) return null;
-	if (typeof category !== "string") return selectNoteByTopic(app);
+	if (isBrowseChoice(category)) {
+		// "Any Note" is a creation entry offered by the open/create flow only.
+		return category.kind === "topic" ? selectNoteByTopic(app) : null;
+	}
 
 	const context = selectorContext(options);
 	const selector = getCategorySelectorConfig(category);
@@ -396,10 +428,47 @@ export async function selectNoteOrCreateByCategory(
 ): Promise<CategoryNoteSelection | null> {
 	const category = await pickCategory(app, options.preselectCategory, true);
 	if (!category) return null;
-	if (typeof category !== "string") {
-		return selectNoteByTopic(app);
+	if (isBrowseChoice(category)) {
+		return category.kind === "topic"
+			? selectNoteByTopic(app)
+			: selectAnyNote(app, options);
 	}
+	return selectNotesInCategory(app, category, options);
+}
 
+// "Any Note" is the catch-all browse entry: every markdown note in the vault,
+// with the same create-from-typed-value row the category flows provide.
+async function selectAnyNote(
+	app: App,
+	options: {
+		currentFile?: TFile | null;
+		associations?: NoteAssociations | null;
+	},
+): Promise<CategoryNoteSelection | null> {
+	const files = app.vault
+		.getMarkdownFiles()
+		.filter((file) => !file.path.startsWith("_templates/"));
+	const base = buildCategoryNoteSelector(
+		app,
+		ANY_NOTE_CATEGORY,
+		files,
+		options.currentFile,
+	);
+	return selectWithCreateRow(app, base, ANY_NOTE_CATEGORY, (file: TFile) => ({
+		file,
+		label: base.getText(file),
+	}));
+}
+
+async function selectNotesInCategory(
+	app: App,
+	category: string,
+	options: {
+		currentFile?: TFile | null;
+		preselectCategory?: string;
+		associations?: NoteAssociations | null;
+	},
+): Promise<CategoryNoteSelection | null> {
 	const context = selectorContext(options);
 	const built = getCategorySelectorConfig(category)?.buildOptions?.(
 		app,

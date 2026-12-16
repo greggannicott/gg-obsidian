@@ -6,6 +6,8 @@ import { showModalBusy } from "./modal-busy";
 export type ConductorSelectorMeta = {
 	label?: string;
 	value: string;
+	// Set false for short, authored descriptions that should show in full.
+	truncate?: boolean;
 };
 
 const META_VALUE_MAX_LENGTH = 40;
@@ -920,7 +922,10 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 				}
 				metaEl.createSpan({
 					cls: "conductor-suggest-meta-value",
-					text: truncateMetaValue(entry.value),
+					text:
+						entry.truncate === false
+							? entry.value
+							: truncateMetaValue(entry.value),
 				});
 			});
 		}

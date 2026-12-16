@@ -9,7 +9,6 @@ import {
 	Plugin,
 	TFile,
 } from "obsidian";
-import { insertLinkByTopic } from "./commands/insert-link-by-topic";
 import { insertProjectLink } from "./commands/insert-project-link";
 import { insertTaskLinks } from "./commands/insert-task-links";
 import { insertInboxLink } from "./commands/insert-inbox-link";
@@ -35,8 +34,6 @@ const MENU: MenuEntry[] = [
 		label: "Insert Note...",
 		run: (app) => runOpenOrCreateNote(app, "insert"),
 	},
-	DIVIDER,
-	{ kind: "action", label: "Insert Link by Topic", run: (app) => insertLinkByTopic(app) },
 	DIVIDER,
 	{
 		kind: "action",

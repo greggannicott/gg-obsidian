@@ -89,6 +89,7 @@ export async function runOpenOrCreateNote(
 	} else {
 		file = selection.file;
 		label = selection.label || getNoteTitle(app, file);
+		created = selection.created === true;
 	}
 
 	if (outcome === "open") {

@@ -1,4 +1,4 @@
-import { App, Notice, TFile } from "obsidian";
+import { App, Notice, TFile, parseFrontMatterStringArray } from "obsidian";
 import {
 	ConductorSelectorModal,
 	ConductorSelectorOptions,
@@ -16,15 +16,23 @@ import {
 	isCategoryIncludedInPicker,
 } from "./category-config";
 import type { CategorySelectorContext, SelectedNote } from "./category-config";
+import { showTopicSelector } from "./choose-topic-modal";
+import { getNotesForTopic, getTopics } from "./topics";
 import { getAllCategories, getFilesWithCategory } from "./utilities";
+import { createPlainNote } from "./commands/create-note";
+import type { Topic } from "./topics";
 import type { NoteAssociations } from "./note-associations";
 
 export type { SelectedNote };
 
+// A note that has already been resolved (possibly created by a self-contained
+// flow such as topics), so `created` tells the caller to open it after insert.
+type ResolvedNoteSelection = { kind: "note"; created?: boolean } & SelectedNote;
+
 // Result of the combined open/create flow. `create` carries the text typed in
 // the picker so the caller can seed the relevant creator with it.
 export type CategoryNoteSelection =
-	| ({ kind: "note" } & SelectedNote)
+	| ResolvedNoteSelection
 	| { kind: "create"; category: string; query: string; variantId?: string };
 
 type CreateChoice = { kind: "create"; query: string; variantId?: string };
@@ -179,40 +187,70 @@ async function selectExistingWithOptions<T>(
 	return selected ? { kind: "note", ...selected } : null;
 }
 
+type CategoryChoice = string | { kind: "topic" };
+
 async function pickCategory(
 	app: App,
 	preselectCategory?: string,
 	includeStandalone = false,
-): Promise<string | null> {
+): Promise<CategoryChoice | null> {
 	const vaultCategories = getAllCategories(app);
 	const standalone = includeStandalone ? getStandaloneCategories() : [];
 	const categories = [...new Set([...vaultCategories, ...standalone])]
 		.filter(isCategoryIncludedInPicker)
 		.sort((a, b) => a.localeCompare(b));
-	if (categories.length === 0) {
-		new Notice("No categories found");
-		return null;
-	}
 	if (preselectCategory && categories.includes(preselectCategory)) {
 		return preselectCategory;
 	}
-	return ConductorSelectorModal.show(app, {
-		items: categories,
+	if (categories.length === 0 && getTopics(app).length === 0) {
+		new Notice("No categories found");
+		return null;
+	}
+
+	const items: CategoryChoice[] = [{ kind: "topic" }, ...categories];
+	return ConductorSelectorModal.show<CategoryChoice>(app, {
+		items,
 		placeholder: "Select a category...",
 		emptyText: "No categories found",
-		getText: (cat) => cat,
-		sortItems: (a, b) => a.localeCompare(b),
+		getText: (choice) =>
+			typeof choice === "string" ? choice : "Topic",
+		getSearchText: (choice) =>
+			typeof choice === "string"
+				? choice
+				: "Topic note by topic",
+		getSubtext: (choice) =>
+			typeof choice === "string"
+				? null
+				: "Browse notes by topic",
+		sortItems: (a, b) => {
+			if (typeof a !== "string" && typeof b !== "string") return 0;
+			if (typeof a !== "string") return -1;
+			if (typeof b !== "string") return 1;
+			return a.localeCompare(b);
+		},
 		groupings: [
 			{
 				id: "group",
 				label: "Group",
-				buildGroups: (items) =>
-					CATEGORY_GROUPS.map((header) => ({
-						header,
-						items: items.filter(
-							(category) => getCategoryGroup(category) === header,
-						),
-					})),
+				buildGroups: (choices) => {
+					const categoryItems = choices.filter(
+						(choice): choice is string => typeof choice === "string",
+					);
+					const groups: { header: string; items: CategoryChoice[] }[] =
+						CATEGORY_GROUPS.map((header) => ({
+							header,
+							items: categoryItems.filter(
+								(category) => getCategoryGroup(category) === header,
+							) as CategoryChoice[],
+						}));
+					const topic = choices.find(
+						(choice): choice is { kind: "topic" } => typeof choice !== "string",
+					);
+					if (topic) {
+						groups.unshift({ header: "Browse", items: [topic] });
+					}
+					return groups;
+				},
 			},
 		],
 		initialGroupingId: "group",
@@ -239,6 +277,75 @@ function selectorContext(options: {
 	};
 }
 
+async function addTopicToNote(app: App, file: TFile, topic: Topic): Promise<void> {
+	await app.fileManager.processFrontMatter(file, (frontmatter) => {
+		const existing = parseFrontMatterStringArray(frontmatter, "topics") ?? [];
+		const topics = existing.filter(
+			(value): value is string => typeof value === "string" && value.trim() !== "",
+		);
+		const wanted = `[[${topic.name}]]`;
+		const hasTopic = topics.some((link) => {
+			const clean = link.replace(/^\[\[|\]\]$/g, "").split("|")[0].trim();
+			return clean === topic.name;
+		});
+		if (!hasTopic) topics.push(wanted);
+		frontmatter.topics = topics;
+	});
+}
+
+async function selectNoteByTopic(app: App): Promise<ResolvedNoteSelection | null> {
+	const topics = getTopics(app);
+	if (topics.length === 0) {
+		new Notice("No topics found");
+		return null;
+	}
+	const topic = await showTopicSelector(app, topics);
+	if (!topic) return null;
+
+	const notes = getNotesForTopic(app, topic);
+	const options: ConductorSelectorOptions<TFile | CreateChoice> = {
+		items: notes,
+		getLeadingItems: (query) => [{ kind: "create", query }],
+		placeholder: `Select a note for topic "${topic.name}"...`,
+		emptyText: `No notes found for topic "${topic.name}"`,
+		getText: (choice, ctx) =>
+			isCreateChoice(choice)
+				? choice.query.trim()
+					? `+ Create “${choice.query.trim()}” note for ${topic.name}…`
+					: `+ Create new note for ${topic.name}…`
+				: choice.basename,
+		getSearchText: (choice) =>
+			isCreateChoice(choice)
+				? `create new ${topic.name} ${choice.query}`
+				: choice.basename,
+		getMeta: (choice) =>
+			isCreateChoice(choice)
+				? [{ value: `Assign topic [[${topic.name}]]` }]
+				: null,
+		getRecentItemId: (choice) =>
+			isCreateChoice(choice)
+				? `create:topic:${topic.path}:${choice.query}`
+				: choice.path,
+		sortItems: (a, b) => {
+			if (isCreateChoice(a) || isCreateChoice(b)) return 0;
+			return a.basename.localeCompare(b.basename);
+		},
+	};
+
+	const choice = await ConductorSelectorModal.show<TFile | CreateChoice>(app, options);
+	if (!choice) return null;
+	if (isCreateChoice(choice)) {
+		const file = await createPlainNote(app, {
+			open: false,
+			title: choice.query.trim() || undefined,
+		});
+		if (!file) return null;
+		await addTopicToNote(app, file, topic);
+		return { kind: "note", file, label: file.basename, created: true };
+	}
+	return { kind: "note", file: choice, label: choice.basename };
+}
+
 // Prompts for a category and then for a note within it. Dedicated pickers are
 // declared on the category itself, so both commands use the same selector.
 export async function selectNoteByCategory(
@@ -251,6 +358,7 @@ export async function selectNoteByCategory(
 ): Promise<SelectedNote | null> {
 	const category = await pickCategory(app, options.preselectCategory);
 	if (!category) return null;
+	if (typeof category !== "string") return selectNoteByTopic(app);
 
 	const context = selectorContext(options);
 	const selector = getCategorySelectorConfig(category);
@@ -288,6 +396,9 @@ export async function selectNoteOrCreateByCategory(
 ): Promise<CategoryNoteSelection | null> {
 	const category = await pickCategory(app, options.preselectCategory, true);
 	if (!category) return null;
+	if (typeof category !== "string") {
+		return selectNoteByTopic(app);
+	}
 
 	const context = selectorContext(options);
 	const built = getCategorySelectorConfig(category)?.buildOptions?.(

@@ -207,7 +207,7 @@ export const openInProgressTaskFromInProgressProject = async (
 	}
 
 	const task = await showTaskSelector(app, tasks, {
-		groupModes: ["priority", "project"],
+		groupModes: ["status", "priority", "project"],
 	});
 	if (!task) return;
 	await openTaskFile(app, task);

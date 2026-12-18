@@ -37,8 +37,8 @@ export const answerQuestion = async (app: App): Promise<void> => {
 		omitProjectName: Boolean(activeProject),
 		placeholder: "Select a question...",
 		groupModes: activeProject
-			? ["priority", "status"]
-			: ["project", "priority"],
+			? ["status", "priority"]
+			: ["status", "project", "priority"],
 	});
 	if (!selected) return;
 

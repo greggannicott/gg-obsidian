@@ -140,9 +140,9 @@ export function showTaskSelector(
 	};
 	const modes: GroupMode[] =
 		options?.groupModes ??
-		(options?.initialGroupMode === "status"
-			? ["status", "priority"]
-			: ["priority", "status"]);
+		(options?.initialGroupMode === "priority"
+			? ["priority", "status"]
+			: ["status", "priority"]);
 	const groupings =
 		options?.groupings ?? modes.map((mode) => groupingById[mode]);
 

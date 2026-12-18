@@ -128,6 +128,7 @@ export type CategoryCreationConfig = {
 	meta?: string;
 	template?: string;
 	directory?: string;
+	labelFromCreatedNote?: boolean;
 };
 
 /**
@@ -158,7 +159,7 @@ export type EffectiveCategoryDefinition = {
 	creation: Required<
 		Omit<
 			CategoryCreationConfig,
-			"kind" | "create" | "label" | "meta" | "template"
+			"kind" | "create" | "label" | "meta" | "template" | "labelFromCreatedNote"
 		>
 	> & {
 		kind?: CategoryCreationKind;
@@ -166,6 +167,7 @@ export type EffectiveCategoryDefinition = {
 		label?: (query: string) => string;
 		meta?: string;
 		template?: string;
+		labelFromCreatedNote?: boolean;
 	};
 	contextPanel: CategoryContextPanelConfig | null;
 	actions: NoteAction[];

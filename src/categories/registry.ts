@@ -68,6 +68,7 @@ export function getCategoryDefinition(
 			meta: raw.creation?.meta,
 			template: raw.creation?.template,
 			directory: raw.creation?.directory ?? DEFAULT_CATEGORY_DIRECTORY,
+			labelFromCreatedNote: raw.creation?.labelFromCreatedNote,
 		},
 		contextPanel: raw.contextPanel ?? null,
 		actions: raw.actions ?? [],

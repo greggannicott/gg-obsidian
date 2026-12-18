@@ -162,6 +162,23 @@ export function getFilesWithCategory(app: App, category: string): TFile[] {
 	});
 }
 
+export function getFilesWithCategoryAndType(
+	app: App,
+	category: string,
+	type: string,
+): TFile[] {
+	return app.vault.getMarkdownFiles().filter((f) => {
+		if (f.path.startsWith("_templates/")) return false;
+		const frontmatter = app.metadataCache.getFileCache(f)?.frontmatter;
+		const categories = parseFrontMatterStringArray(frontmatter, "categories");
+		const types = parseFrontMatterStringArray(frontmatter, "type");
+		return (
+			(categories?.includes(`[[${category}]]`) ?? false) &&
+			(types?.includes(`[[${type}]]`) ?? false)
+		);
+	});
+}
+
 export function getAllCategories(app: App): string[] {
 	const categories = new Set<string>();
 	for (const file of app.vault.getMarkdownFiles()) {

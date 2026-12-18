@@ -10,6 +10,7 @@ import {
 import { getAssociationsForFile } from "src/note-associations";
 import { TextInputModal } from "src/text-input-modal";
 import { getNoteTitle } from "src/utilities";
+import { getCategoryDefinition } from "src/categories/registry";
 
 export type OpenOrCreateOutcome = "open" | "insert";
 
@@ -84,7 +85,12 @@ export async function runOpenOrCreateNote(
 		);
 		if (!createdFile) return false;
 		file = createdFile;
-		label = selection.query || getNoteTitle(app, file);
+		const labelFromCreatedNote =
+			getCategoryDefinition(selection.category).creation.labelFromCreatedNote === true;
+		label =
+			labelFromCreatedNote || !selection.query
+				? getNoteTitle(app, file)
+				: selection.query;
 		created = true;
 	} else {
 		file = selection.file;

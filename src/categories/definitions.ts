@@ -24,11 +24,15 @@ import { getTask } from "../tasks";
 import { taskSelectorOptions } from "../choose-task.modal";
 import {
 	getFilesWithCategory,
+	getFilesWithCategoryAndType,
 	getInboxDateGrouping,
 	getInboxFiles,
 	getNoteTitle,
+	isFileType,
 } from "../utilities";
 import { getTopicNamesForNote } from "../topics";
+import { buildCategoryNoteSelector } from "./selectors";
+import { getVideoCover } from "../youtube";
 import {
 	BACKLOG_ITEM_STATUSES,
 	getBacklogItemStatus,
@@ -835,10 +839,49 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 			],
 		},
 	},
-	"YouTube Video": {
+	"YouTube Videos": {
 		group: "Reference/Media",
+		pickerLabel: "YouTube Videos",
+		standalone: true,
+		contextPanel: { base: "Videos.base" },
+		display: {
+			getText: (_app, file) => file.basename,
+			getSearchText: (app, file) => {
+				const channel = getFirstWikilinkValue(app, file, "channel");
+				return channel ? `${file.basename} ${channel}` : file.basename;
+			},
+			getSubtext: (app, file) => {
+				return getFirstWikilinkValue(app, file, "channel");
+			},
+			getTitleRightMeta: (app, file) => {
+				return getFrontmatterString(app, file, "duration-readable") ?? null;
+			},
+			sortItems: (_app, a, b) => a.basename.localeCompare(b.basename),
+		},
+		selector: {
+			buildOptions: (app, context) => {
+				const files = getFilesWithCategoryAndType(app, "Clipping", "Video");
+				const base = buildCategoryNoteSelector(app, "YouTube Videos", files, context.currentFile);
+				return {
+					options: {
+						...base,
+						getCover: (file: TFile) => getVideoCover(app, file),
+					},
+					describe: (file: TFile) => ({
+						file,
+						label: getNoteTitle(app, file),
+					}),
+				};
+			},
+		},
 		creation: {
 			kind: "bespoke",
+			labelFromCreatedNote: true,
+			label: (query) =>
+				query
+					? `+ Search YouTube for “${query}”…`
+					: "+ Search YouTube for a video…",
+			meta: "Search YouTube, then create the matching Video note",
 			create: async (app, query, options) =>
 				(await import("src/commands/create-youtube-video-note")).createYouTubeVideoNote(app, {
 					open: options.open ?? false,
@@ -851,7 +894,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 					label: (query) =>
 						query
 							? `+ Find “${query}” in Liked Videos…`
-							: "+ Create YouTube Video from Liked Videos…",
+							: "+ Create Video from Liked Videos…",
 					meta: "Search liked videos, then create the note",
 					create: async (app, query, options) =>
 						(await import("src/commands/create-youtube-video-note-from-liked")).createYouTubeVideoNoteFromLiked(app, {
@@ -965,7 +1008,12 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 	},
 	Book: { contextPanel: { base: "Books.base" } },
 	Channel: { contextPanel: { base: "Channels.base" } },
-	Clipping: { contextPanel: { base: "Clippings.base" } },
+	Clipping: {
+		contextPanel: {
+			base: (app, file) =>
+				isFileType(app, file, "Video") ? "Videos.base" : "Clippings.base",
+		},
+	},
 	Drink: { contextPanel: { base: "Drinks.base" } },
 	Event: {
 		display: eventConfig,

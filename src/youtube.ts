@@ -68,6 +68,20 @@ export function getVideoNotesBySource(app: App): Map<string, TFile> {
 	return byUrl;
 }
 
+export function getVideoCover(app: App, file: TFile): string | null {
+	const cover = app.metadataCache.getFileCache(file)?.frontmatter?.cover;
+	if (typeof cover !== "string" || !cover.trim()) return null;
+	const value = cover.trim();
+	if (/^https?:\/\//i.test(value)) return value;
+	const wikilink = value.match(/^\[\[([^\]]+)\]\]$/);
+	if (wikilink) {
+		const name = wikilink[1].split("|")[0].trim();
+		const target = app.metadataCache.getFirstLinkpathDest(name, file.path);
+		if (target) return app.vault.getResourcePath(target);
+	}
+	return null;
+}
+
 const YOUTUBE_SEARCH_MIN_LENGTH = 3;
 const YOUTUBE_SEARCH_DEBOUNCE_MS = 500;
 const YOUTUBE_SEARCH_LIMIT = 20;

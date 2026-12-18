@@ -41,7 +41,6 @@ export const openTask = async (app: App): Promise<void> => {
 		}),
 		{
 			groupModes: ["status", "priority"],
-			omitProjectName: true,
 		},
 	);
 	if (!task) return;
@@ -132,13 +131,10 @@ export const openRecentlyCreatedTask = async (app: App): Promise<void> => {
 	const task = await showTaskSelector(app, tasks, {
 		placeholder: "Select a recently created task...",
 		groupings: [creationDayGrouping],
-		omitProjectName: true,
 		sortItems: (a, b) =>
 			b.file.stat.ctime - a.file.stat.ctime ||
 			getTaskText(a).localeCompare(getTaskText(b)),
 		getTitlePrefix: (task) => moment(task.file.stat.ctime).format("HH:mm"),
-		getTitleRightMeta: (task) =>
-			task.parents?.map((parent) => parent.name).join(", ") || null,
 	});
 	if (!task) return;
 	await openTaskFile(app, task);

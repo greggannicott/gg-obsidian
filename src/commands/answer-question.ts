@@ -34,7 +34,6 @@ export const answerQuestion = async (app: App): Promise<void> => {
 	}
 
 	const selected = await showTaskSelector(app, tasks, {
-		omitProjectName: Boolean(activeProject),
 		placeholder: "Select a question...",
 		groupModes: activeProject
 			? ["status", "priority"]

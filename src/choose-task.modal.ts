@@ -19,15 +19,12 @@ export type ShowTaskSelectorOptions = {
 	groupModes?: GroupMode[];
 	// Caller-defined groupings, used instead of the standard group modes.
 	groupings?: ConductorSelectorGrouping<Task>[];
-	omitProjectName?: boolean;
 	// Placeholder text for the selector input.
 	placeholder?: string;
 	// Override the default alphabetical ordering.
 	sortItems?: (a: Task, b: Task) => number;
 	// Optional fixed-width chip before the task title (e.g. creation time).
 	getTitlePrefix?: (task: Task) => string | null;
-	// Optional muted value right-aligned on the task title line.
-	getTitleRightMeta?: (task: Task) => string | null;
 };
 
 // Order in which status buckets are displayed; To Do is kept last so
@@ -65,12 +62,27 @@ export function getTaskText(task: Task): string {
 	}
 }
 
+// Used both as the "Group by Project" header and as the project meta line, so
+// the two views label a task's project consistently.
+function getTaskProjectLabel(task: Task): string {
+	const parent = task.parents?.filter((p) => p)[0];
+	if (!parent) return "Unknown Project";
+	if (parent.jiraId) {
+		return `${parent.context} -> ${parent.jiraId}: ${parent.name}`;
+	}
+	return `${parent.context} -> ${parent.name}`;
+}
+
 export function showTaskSelector(
 	app: App,
 	tasks: (Task | null)[],
 	options?: ShowTaskSelectorOptions,
 ): Promise<Task | null> {
 	const validTasks = (tasks ?? []).filter((t): t is Task => t !== null);
+	const projectCount = new Set(validTasks.map(getTaskProjectLabel)).size;
+	// Only show per-task project details when the list mixes projects; a list
+	// scoped to one project already makes that context obvious.
+	const spansMultipleProjects = projectCount > 1;
 	const byName = (a: Task, b: Task) =>
 		getTaskText(a).localeCompare(getTaskText(b));
 
@@ -117,12 +129,7 @@ export function showTaskSelector(
 		buildGroups: (items) => {
 			const buckets = new Map<string, Task[]>();
 			for (const task of items) {
-				const parent = task.parents?.[0];
-				const header = parent
-					? parent.jiraId
-						? `${parent.context} -> ${parent.jiraId}: ${parent.name}`
-						: `${parent.context} -> ${parent.name}`
-					: "Unknown Project";
+				const header = getTaskProjectLabel(task);
 				if (!buckets.has(header)) buckets.set(header, []);
 				buckets.get(header)!.push(task);
 			}
@@ -138,24 +145,32 @@ export function showTaskSelector(
 		status: statusGrouping,
 		project: projectGrouping,
 	};
-	const modes: GroupMode[] =
+	const requestedModes: GroupMode[] =
 		options?.groupModes ??
 		(options?.initialGroupMode === "priority"
 			? ["priority", "status"]
 			: ["status", "priority"]);
+	// A project grouping is only useful when the list actually spans projects.
+	// Keep the requested order (so Status stays the default) and append the
+	// project option when the caller hasn't already asked for it.
+	const modes: GroupMode[] = spansMultipleProjects
+		? requestedModes.includes("project")
+			? requestedModes
+			: [...requestedModes, "project"]
+		: requestedModes.filter((mode) => mode !== "project");
 	const groupings =
 		options?.groupings ?? modes.map((mode) => groupingById[mode]);
 
 	return ConductorSelectorModal.show<Task>(app, {
 		items: validTasks,
 		placeholder: options?.placeholder ?? "Select a task...",
-		getText: (task, ctx) =>
-			options?.omitProjectName || ctx?.activeGrouping === "project"
-				? task.name
-				: getTaskText(task),
+		getText: (task) => task.name,
 		getSearchText: getTaskText,
+		getMeta: (task, ctx) =>
+			spansMultipleProjects && ctx?.activeGrouping !== "project"
+				? [{ value: getTaskProjectLabel(task) }]
+				: null,
 		getTitlePrefix: options?.getTitlePrefix,
-		getTitleRightMeta: options?.getTitleRightMeta,
 		sortItems: options?.sortItems ?? byName,
 		groupings,
 	});

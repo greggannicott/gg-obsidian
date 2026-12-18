@@ -2,6 +2,7 @@ import { App } from "obsidian";
 import {
 	ConductorSelectorGrouping,
 	ConductorSelectorModal,
+	type ConductorSelectorOptions,
 } from "./conductor-selector-modal";
 import {
 	Task,
@@ -27,14 +28,14 @@ export type ShowTaskSelectorOptions = {
 	getTitlePrefix?: (task: Task) => string | null;
 };
 
-// Order in which status buckets are displayed; To Do is kept last so
-// In Progress is quick to reach.
+// Order in which status buckets are displayed: In Progress first, then To Do,
+// then the closed statuses in order.
 const STATUS_ORDER: TaskStatus[] = [
 	TaskStatus.InProgress,
+	TaskStatus.ToDo,
 	TaskStatus.Done,
 	TaskStatus.Abandoned,
 	TaskStatus.WontDo,
-	TaskStatus.ToDo,
 ];
 
 // Unknown priorities fall back to Low, matching the previous behaviour.
@@ -73,11 +74,11 @@ function getTaskProjectLabel(task: Task): string {
 	return `${parent.context} -> ${parent.name}`;
 }
 
-export function showTaskSelector(
+export function taskSelectorOptions(
 	app: App,
 	tasks: (Task | null)[],
 	options?: ShowTaskSelectorOptions,
-): Promise<Task | null> {
+): ConductorSelectorOptions<Task> {
 	const validTasks = (tasks ?? []).filter((t): t is Task => t !== null);
 	const projectCount = new Set(validTasks.map(getTaskProjectLabel)).size;
 	// Only show per-task project details when the list mixes projects; a list
@@ -161,7 +162,7 @@ export function showTaskSelector(
 	const groupings =
 		options?.groupings ?? modes.map((mode) => groupingById[mode]);
 
-	return ConductorSelectorModal.show<Task>(app, {
+	return {
 		items: validTasks,
 		placeholder: options?.placeholder ?? "Select a task...",
 		getText: (task) => task.name,
@@ -173,5 +174,16 @@ export function showTaskSelector(
 		getTitlePrefix: options?.getTitlePrefix,
 		sortItems: options?.sortItems ?? byName,
 		groupings,
-	});
+	};
+}
+
+export function showTaskSelector(
+	app: App,
+	tasks: (Task | null)[],
+	options?: ShowTaskSelectorOptions,
+): Promise<Task | null> {
+	return ConductorSelectorModal.show<Task>(
+		app,
+		taskSelectorOptions(app, tasks, options),
+	);
 }

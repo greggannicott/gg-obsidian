@@ -20,7 +20,14 @@ import {
 } from "../choose-project-note-modal";
 import { getEpics } from "../epics";
 import { getProjects, Project } from "../projects";
-import { getInboxDateGrouping, getInboxFiles, getNoteTitle } from "../utilities";
+import { getTask } from "../tasks";
+import { taskSelectorOptions } from "../choose-task.modal";
+import {
+	getFilesWithCategory,
+	getInboxDateGrouping,
+	getInboxFiles,
+	getNoteTitle,
+} from "../utilities";
 import { getTopicNamesForNote } from "../topics";
 import {
 	BACKLOG_ITEM_STATUSES,
@@ -568,6 +575,28 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 		actions: taskActions,
 		contextPanel: {
 			breadcrumbs: { baseVia: "parents", ancestors: ["parents"] },
+		},
+		selector: {
+			buildOptions: (app, context) => {
+				const files = getFilesWithCategory(app, "Task").filter(
+					(file) => file.path !== context.currentFile?.path,
+				);
+				const tasks = files
+					.map((file) => getTask(app, file.path))
+					.filter((task): task is NonNullable<typeof task> =>
+						Boolean(task),
+					);
+				return {
+					options: taskSelectorOptions(app, tasks, {
+						placeholder: "Select a task...",
+					}),
+					describe: (task: any) => ({
+						file: task.file,
+						label: task.name,
+					}),
+				};
+			},
+			useBuildOptionsForOpenOnly: false,
 		},
 		creation: {
 			kind: "bespoke",

@@ -255,6 +255,10 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 		this.modalEl.addClass("conductor-selector-modal");
 		this.options = options;
 		this.multiSelect = options.multiSelect ?? false;
+		// The plugin's selectors routinely list far more than Obsidian's default
+		// 100 suggestion cap (e.g. hundreds of tasks), which silently hid entire
+		// groups. Raise the cap so every item can render.
+		this.limit = 100000;
 		this.getRecentItemId =
 			options.getRecentItemId ?? getRecentItemIdDefault;
 		this.recentLimit = options.recentLimit ?? RECENT_LIMIT_DEFAULT;

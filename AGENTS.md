@@ -87,6 +87,12 @@ Recipes:
 - Missing links are skipped, so a Song without a release renders `Songs > {artist} > {title}`.
 - Only the first linked note is used unless `all: true` is set.
 
+## Settings tab (version check)
+- Settings tab lives in `src/settings-tab.ts` (`GgSettingsTab`), registered in `main.ts`.
+- Installed version comes from `this.plugin.manifest.version`.
+- "Latest version" is fetched from the GitHub releases API (`https://api.github.com/repos/greggannicott/gg-obsidian/releases/latest`); the release tag equals the manifest version (see publish.zsh). Results are cached in memory for ~10 minutes to avoid the unauthenticated rate limit.
+- All network/parse failures are caught and shown inline; the tab still renders.
+
 ## Local artifacts
 
 - `main.js` and `data.json` are runtime artifacts and are ignored by git (`.gitignore`); releases are produced by CI from tags.

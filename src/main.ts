@@ -151,6 +151,7 @@ import { registerClosedLinkStrikethrough } from "./events/strikethrough-closed-l
 import { registerInsertLinkSuggest } from "./insert-link-suggest";
 import { trackTableSelections } from "./editor-utils";
 import { registerNoteContextPanel } from "./note-context-panel/register";
+import { GgSettingsTab } from "./settings-tab";
 
 interface ConductorSettings {
 	linearBaseUrl?: string;
@@ -171,6 +172,7 @@ export default class ConductorObsidian extends Plugin {
 		await this.loadSettings();
 		configureBff(this.settings.bffUrl);
 		this.setupBffStatusIndicator();
+		this.addSettingTab(new GgSettingsTab(this.app, this));
 
 		this.addCommand({
 			id: "open-project",

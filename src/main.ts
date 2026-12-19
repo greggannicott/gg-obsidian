@@ -10,21 +10,12 @@ import {
 	createTaskFromNote,
 	isNoteTaskCreatable,
 } from "./commands/create-task-from-note";
-import { openInboxNote } from "./commands/open-inbox-note";
 import { openTomorrowsDailyNote } from "./commands/open-tomorrows-daily-note";
 import { viewTasksOverview } from "./commands/view-tasks-overview";
 import { viewInbox } from "./commands/view-inbox";
 import { viewMusicCollection } from "./commands/view-music-collection";
 import { viewMusicListeningBacklog } from "./commands/view-music-listening-backlog";
 import { viewTasksCreatedToday } from "./commands/view-tasks-created-today";
-import { createQuote, createQuoteUsingCurrentNoteAsSource } from "./commands/create-quote";
-import { createNote } from "./commands/create-note";
-import { createMeeting } from "./commands/create-meeting";
-import { createEpic } from "./commands/create-epic";
-import { createSongNote } from "./commands/create-song-note";
-import { createYouTubeVideoNote } from "./commands/create-youtube-video-note";
-import { createYouTubeVideoNoteFromLiked } from "./commands/create-youtube-video-note-from-liked";
-import { openGeneralRotationPlaylistNote } from "./commands/create-song-note-from-general-rotation";
 import {
 	convertNoteToSong,
 	isNoteConvertibleToSong,
@@ -53,28 +44,14 @@ import { assignTaskGroupToActiveTask } from "./commands/assign-task-group-to-tas
 import { touchTask } from "./commands/touch-task";
 import { insertTaskLinks } from "./commands/insert-task-links";
 import { insertProjectLink } from "./commands/insert-project-link";
-import { insertInboxLink } from "./commands/insert-inbox-link";
-import { insertRecentlyCreatedNote } from "./commands/insert-recently-created-note";
-import { insertExperiment } from "./commands/insert-experiment";
-import { insertLinkByTopic } from "./commands/insert-link-by-topic";
-import { createJournalNoteForExperiment } from "./commands/create-journal-note-for-experiment";
-import { createJournalNoteForProblem } from "./commands/create-journal-note-for-problem";
 import { createJournalNoteForEpic } from "./commands/create-journal-note-for-epic";
-import { createJournalNote } from "./commands/create-journal-note";
-import { openNoteByTopic } from "./commands/open-note-by-topic";
 import { openTopic } from "./commands/open-topic";
-import { insertLinkByCategory } from "./commands/insert-link-by-category";
-import { openNoteByCategory } from "./commands/open-link-by-category";
 import { runOpenOrCreateNote } from "./commands/open-or-create-note";
 import {
 	openRandom,
 	openRandomAnything,
 	repeatLastOpenRandom,
 } from "./commands/open-random";
-import { addRun } from "./commands/add-run";
-import { createProject } from "./commands/create-project";
-import { createProjectNote } from "./commands/create-project-note";
-import { insertProjectNote } from "./commands/insert-project-note";
 import { showAddListen } from "./commands/add-listen";
 import { showAddViewing } from "./commands/add-viewing";
 import { showAddToBacklog } from "./commands/add-to-backlog";
@@ -100,8 +77,6 @@ import { openMusicRelease } from "./commands/open-music-release";
 import { openMusicReleaseFromListeningBacklog } from "./commands/open-music-release-from-listening-backlog";
 import { openMusicReleaseInRotation } from "./commands/open-music-release-in-rotation";
 import { openRecentListen } from "./commands/open-recent-listen";
-import { openMovie } from "./commands/open-movie";
-import { openArtist } from "./commands/open-artist";
 import { copyArtistAndReleaseName } from "./commands/copy-artist-and-release-name";
 import { isActiveFileMusicRelease, getRateableRelease } from "./music-release";
 import { hasUnresolvedBacklogItems, markBacklogItemsSkipped } from "./backlog";
@@ -234,23 +209,11 @@ export default class ConductorObsidian extends Plugin {
 			callback: () => void showCreateTaskFlow(this.app),
 		});
 
-		this.addCommand({
-			id: "create-project",
-			name: "Create New Project",
-			callback: () => void createProject(this.app),
-		});
+		
 
-		this.addCommand({
-			id: "create-project-note",
-			name: "Create New Project Note",
-			callback: () => void createProjectNote(this.app),
-		});
+		
 
-		this.addCommand({
-			id: "insert-project-note",
-			name: "Insert Project Note",
-			callback: () => void insertProjectNote(this.app),
-		});
+		
 
 		this.addCheckedCommand(
 			"set-task-to-todo",
@@ -486,17 +449,9 @@ export default class ConductorObsidian extends Plugin {
 				copyRelatedLinearURL(this.app, this.settings.linearBaseUrl),
 		});
 
-		this.addCommand({
-			id: "create-quote",
-			name: "Create New Quote",
-			callback: () => void createQuote(this.app),
-		});
+		
 
-		this.addCommand({
-			id: "create-note",
-			name: "Create Note...",
-			callback: () => void createNote(this.app, "palette"),
-		});
+		
 
 		this.addCommand({
 			id: "open-or-create-note",
@@ -504,46 +459,18 @@ export default class ConductorObsidian extends Plugin {
 			callback: () => void runOpenOrCreateNote(this.app, "open"),
 		});
 
-		this.addCommand({
-			id: "create-quote-using-current-note-as-source",
-			name: "Create New Quote Using Current Note as Source",
-			callback: () => void createQuoteUsingCurrentNoteAsSource(this.app),
-		});
+		
 
-		this.addCommand({
-			id: "create-meeting",
-			name: "Create New Meeting",
-			callback: () => void createMeeting(this.app),
-		});
+		
 
-		this.addCommand({
-			id: "create-epic",
-			name: "Create New Epic",
-			callback: () => void createEpic(this.app),
-		});
+		
 
-		this.addCommand({
-			id: "create-song-note",
-			name: "Create Song Note",
-			callback: () => void createSongNote(this.app),
-		});
+		
 
-		this.addCommand({
-			id: "create-youtube-video-note",
-			name: "Create YouTube Video Note",
-			callback: () => void createYouTubeVideoNote(this.app),
-		});
-		this.addCommand({
-			id: "create-youtube-video-note-from-liked",
-			name: "Create YouTube Video Note from Liked Videos",
-			callback: () => void createYouTubeVideoNoteFromLiked(this.app),
-		});
+		
+		
 
-		this.addCommand({
-			id: "open-general-rotation-playlist-note",
-			name: "Open General Rotation Playlist Note",
-			callback: () => void openGeneralRotationPlaylistNote(this.app),
-		});
+		
 
 		this.addCheckedCommand(
 			"convert-note-to-song",
@@ -676,17 +603,9 @@ export default class ConductorObsidian extends Plugin {
 			callback: () => void openRecentListen(this.app),
 		});
 
-		this.addCommand({
-			id: "open-movie",
-			name: "Open Movie",
-			callback: () => void openMovie(this.app),
-		});
+		
 
-		this.addCommand({
-			id: "open-artist",
-			name: "Open Artist",
-			callback: () => void openArtist(this.app),
-		});
+		
 
 		this.addCheckedCommand(
 			"copy-artist-and-release-name",
@@ -719,11 +638,7 @@ export default class ConductorObsidian extends Plugin {
 			},
 		);
 
-		this.addCommand({
-			id: "add-run",
-			name: "Add Run",
-			callback: () => void addRun(this.app),
-		});
+		
 
 		this.addCheckedCommand(
 			"convert-note-to-task",
@@ -806,41 +721,17 @@ export default class ConductorObsidian extends Plugin {
 			callback: () => void insertProjectLink(this.app),
 		});
 
-		this.addCommand({
-			id: "insert-inbox-link",
-			name: "Insert Inbox Link",
-			callback: () => void insertInboxLink(this.app),
-		});
+		
 
-		this.addCommand({
-			id: "insert-recently-created-note",
-			name: "Insert Recently Created Note",
-			callback: () => void insertRecentlyCreatedNote(this.app),
-		});
+		
 
-		this.addCommand({
-			id: "insert-experiment",
-			name: "Insert Experiment",
-			callback: () => void insertExperiment(this.app),
-		});
+		
 
-		this.addCommand({
-			id: "insert-link-by-topic",
-			name: "Insert Link by Topic",
-			callback: () => insertLinkByTopic(this.app),
-		});
+		
 
-		this.addCommand({
-			id: "create-journal-note-for-experiment",
-			name: "Create New Journal Note for Experiment",
-			callback: () => void createJournalNoteForExperiment(this.app),
-		});
+		
 
-		this.addCommand({
-			id: "create-journal-note-for-problem",
-			name: "Create New Journal Note for Problem",
-			callback: () => void createJournalNoteForProblem(this.app),
-		});
+		
 
 		this.addCommand({
 			id: "create-journal-note-for-epic",
@@ -848,17 +739,9 @@ export default class ConductorObsidian extends Plugin {
 			callback: () => void createJournalNoteForEpic(this.app),
 		});
 
-		this.addCommand({
-			id: "create-journal-note",
-			name: "Create New Journal Note",
-			callback: () => void createJournalNote(this.app),
-		});
+		
 
-		this.addCommand({
-			id: "open-note-by-topic",
-			name: "Open Note by Topic",
-			callback: () => openNoteByTopic(this.app),
-		});
+		
 
 		this.addCommand({
 			id: "open-topic",
@@ -866,11 +749,7 @@ export default class ConductorObsidian extends Plugin {
 			callback: () => void openTopic(this.app),
 		});
 
-		this.addCommand({
-			id: "open-inbox-note",
-			name: "Open Inbox Note",
-			callback: () => void openInboxNote(this.app),
-		});
+		
 
 		this.addCommand({
 			id: "open-tomorrows-daily-note",
@@ -914,17 +793,9 @@ export default class ConductorObsidian extends Plugin {
 			callback: () => void answerQuestion(this.app),
 		});
 
-		this.addCommand({
-			id: "insert-link-by-category",
-			name: "Insert Link by Category",
-			callback: () => void insertLinkByCategory(this.app),
-		});
+		
 
-		this.addCommand({
-			id: "open-note-by-category",
-			name: "Open Note by Category",
-			callback: () => void openNoteByCategory(this.app),
-		});
+		
 
 		this.addCommand({
 			id: "open-random",

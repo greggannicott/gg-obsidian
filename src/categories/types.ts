@@ -13,6 +13,7 @@ export const CATEGORY_GROUPS = [
 	"Journal",
 	"Reference/Media",
 	"Exercise",
+	"Self Improvement",
 	"Other",
 ] as const;
 

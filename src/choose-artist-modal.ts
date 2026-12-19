@@ -1,6 +1,5 @@
 import { App, TFile } from "obsidian";
 import type { ConductorSelectorOptions } from "./conductor-selector-modal";
-import { ConductorSelectorModal } from "./conductor-selector-modal";
 import {
 	ARTIST_TITLE_MAX_LENGTH,
 	compareArtistsByTitle,
@@ -32,9 +31,3 @@ export function artistPickerOptions(
 	};
 }
 
-export function showArtistPicker(
-	app: App,
-	overrides: Partial<ConductorSelectorOptions<TFile>> = {},
-): Promise<TFile | null> {
-	return ConductorSelectorModal.show(app, artistPickerOptions(app, overrides));
-}

@@ -21,7 +21,7 @@ import type { CategorySelectorContext, SelectedNote } from "./category-config";
 import { showTopicSelector } from "./choose-topic-modal";
 import { getNotesForTopic, getTopics } from "./topics";
 import { getAllCategories, getFilesWithCategory } from "./utilities";
-import { createPlainNote } from "./commands/create-note";
+import { createPlainNote } from "./commands/create-plain-note";
 import type { Topic } from "./topics";
 import type { NoteAssociations } from "./note-associations";
 
@@ -321,16 +321,6 @@ async function pickCategory(
 	});
 }
 
-// Shows a selector and pairs the chosen item with the text it was displayed by,
-// so the caller doesn't have to know how that picker renders its items.
-async function pickWithLabel(
-	app: App,
-	options: ConductorSelectorOptions<TFile>,
-): Promise<SelectedNote | null> {
-	const item = await ConductorSelectorModal.show(app, options);
-	return item ? { file: item, label: options.getText(item) } : null;
-}
-
 function selectorContext(options: {
 	currentFile?: TFile | null;
 	associations?: NoteAssociations | null;
@@ -410,60 +400,8 @@ async function selectNoteByTopic(app: App): Promise<ResolvedNoteSelection | null
 	return { kind: "note", file: choice, label: choice.basename };
 }
 
-// Prompts for a category and then for a note within it. Dedicated pickers are
-// declared on the category itself, so both commands use the same selector.
-export async function selectNoteByCategory(
-	app: App,
-	options: {
-		currentFile?: TFile | null;
-		preselectCategory?: string;
-		associations?: NoteAssociations | null;
-	} = {},
-): Promise<SelectedNote | null> {
-	const category = await pickCategory(app, options.preselectCategory);
-	if (!category) return null;
-	if (isBrowseChoice(category)) {
-		switch (category.kind) {
-			case "topic":
-				return selectNoteByTopic(app);
-			case "recently-created":
-				return selectRecentNotes(app, "created", { currentFile: options.currentFile });
-			case "recently-modified":
-				return selectRecentNotes(app, "modified", { currentFile: options.currentFile });
-			case "recently-opened":
-				return selectRecentlyOpenedNotes(app, { currentFile: options.currentFile });
-			case "any-note":
-				// "Any Note" is a creation entry offered by the open/create flow only.
-				return null;
-		}
-	}
-
-	const context = selectorContext(options);
-	const selector = getCategorySelectorConfig(category);
-	if (selector?.selectExisting) {
-		return selector.selectExisting(app, context);
-	}
-	if (selector?.buildOptions && selector.useBuildOptionsForOpenOnly !== false) {
-		const built = selector.buildOptions(app, context);
-		if (built) {
-			const item = await ConductorSelectorModal.show(app, built.options);
-			return item ? built.describe(item) : null;
-		}
-	}
-
-	const files = getFilesWithCategory(app, category);
-	if (files.length === 0) {
-		new Notice(`No notes found for category "${category}"`);
-		return null;
-	}
-	return pickWithLabel(
-		app,
-		buildCategoryNoteSelector(app, category, files, options.currentFile),
-	);
-}
-
-// Same category picker as `selectNoteByCategory`, but each category's existing
-// selector is adapted with a leading create-from-typed-value row.
+// Category picker used by the combined open/create flow. Each category's
+// existing selector is adapted with a leading create-from-typed-value row.
 export async function selectNoteOrCreateByCategory(
 	app: App,
 	options: {

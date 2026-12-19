@@ -608,7 +608,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 			label: (query) =>
 				query ? `+ Create “${query}” note…` : "+ Create any note…",
 			create: async (app, query, options) =>
-				(await import("src/commands/create-note")).createPlainNote(app, {
+				(await import("src/commands/create-plain-note")).createPlainNote(app, {
 					open: options.open ?? false,
 					title: query,
 				}),

@@ -201,6 +201,9 @@ const eventDateSort = (app: App, a: TFile, b: TFile): number => {
 	return dateA.localeCompare(dateB);
 };
 
+const runDateSortDesc = (app: App, a: TFile, b: TFile): number =>
+	eventDateSort(app, b, a);
+
 const eventConfig: CategoryDisplayConfig = {
 	getText: (_app, file) => file.basename,
 	getBadges: (app, file) => {
@@ -290,6 +293,58 @@ const runConfig: CategoryDisplayConfig = {
 		}
 		return null;
 	},
+	getTitleRightMeta: (app, file) => {
+		const d = app.metadataCache.getFileCache(file)?.frontmatter?.distance;
+		if (d == null || d === "") return null;
+		return `${d} km`;
+	},
+	sortItems: (app, a, b) => runDateSortDesc(app, a, b),
+	getGroupings: (app) => [
+		{
+			id: "year",
+			label: "Group by Year",
+			toggleKey: "y",
+			buildGroups: (files) => {
+				const buckets = new Map<string, TFile[]>();
+				for (const file of files) {
+					const date = getFrontmatterString(app, file, "date-of-event");
+					const year = date ? date.substring(0, 4) : "Unknown";
+					if (!buckets.has(year)) buckets.set(year, []);
+					buckets.get(year)!.push(file);
+				}
+				return [...buckets.entries()]
+					.sort(([a], [b]) => b.localeCompare(a))
+					.map(([year, bucket]) => ({
+						header: year,
+						items: bucket.sort((x, y) =>
+							runDateSortDesc(app, x, y),
+						),
+					}));
+			},
+		},
+		{
+			id: "run-type",
+			label: "Group by Run Type",
+			toggleKey: "r",
+			buildGroups: (files) => {
+				const buckets = new Map<string, TFile[]>();
+				for (const file of files) {
+					const type =
+						getFirstWikilinkValue(app, file, "run-type") ?? "Other";
+					if (!buckets.has(type)) buckets.set(type, []);
+					buckets.get(type)!.push(file);
+				}
+				return [...buckets.entries()]
+					.sort(([a], [b]) => a.localeCompare(b))
+					.map(([type, bucket]) => ({
+						header: type,
+						items: bucket.sort((x, y) =>
+							runDateSortDesc(app, x, y),
+						),
+					}));
+			},
+		},
+	],
 };
 
 const dateAddedValue = (app: App, file: TFile): number => {

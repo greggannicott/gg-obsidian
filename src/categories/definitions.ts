@@ -1076,7 +1076,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 					: null,
 		},
 	},
-	Book: { group: "Screen", contextPanel: { base: "Books.base" } },
+	Book: { group: "Other", contextPanel: { base: "Books.base" } },
 	Channel: { group: "Screen", contextPanel: { base: "Channels.base" } },
 	Clipping: {
 		contextPanel: {

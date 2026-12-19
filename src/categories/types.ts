@@ -11,9 +11,11 @@ export const CATEGORY_GROUPS = [
 	"Capture",
 	"Work",
 	"Journal",
-	"Media",
-	"Exercise",
+	"Music",
+	"Screen",
+	"Health & Fitness",
 	"Self Improvement",
+	"Periodic Notes",
 	"Other",
 ] as const;
 

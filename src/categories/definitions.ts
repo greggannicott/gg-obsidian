@@ -874,7 +874,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 	// --- Reference / Media ---
 
 	Song: {
-		group: "Media",
+		group: "Music",
 		contextPanel: {
 			base: "Songs.base",
 			breadcrumbs: {
@@ -910,7 +910,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 		},
 	},
 	"YouTube Videos": {
-		group: "Media",
+		group: "Screen",
 		pickerLabel: "YouTube Videos",
 		standalone: true,
 		contextPanel: { base: "Videos.base" },
@@ -1004,7 +1004,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 		},
 	},
 	"Music Release": {
-		group: "Media",
+		group: "Music",
 		actions: musicReleaseActions,
 		contextPanel: {
 			base: (app, file) =>
@@ -1020,11 +1020,11 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 		creation: { kind: "none" },
 	},
 	"Music Releases": {
-		group: "Media",
+		group: "Music",
 		creation: { kind: "none" },
 	},
 	Movie: {
-		group: "Media",
+		group: "Screen",
 		contextPanel: { base: "Movies.base" },
 		selector: {
 			buildOptions: (app) => fileSelector(moviePickerOptions(app)),
@@ -1032,7 +1032,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 		creation: { kind: "none" },
 	},
 	Artist: {
-		group: "Media",
+		group: "Music",
 		contextPanel: { base: "Artists.base" },
 		selector: {
 			buildOptions: (app) => fileSelector(artistPickerOptions(app)),
@@ -1051,7 +1051,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 		creation: { directory: "References/" },
 	},
 	Consumption: {
-		group: "Media",
+		group: "Screen",
 		includeInPicker: false,
 		contextPanel: {
 			base: (app, file) => {
@@ -1076,15 +1076,15 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 					: null,
 		},
 	},
-	Book: { group: "Media", contextPanel: { base: "Books.base" } },
-	Channel: { group: "Media", contextPanel: { base: "Channels.base" } },
+	Book: { group: "Screen", contextPanel: { base: "Books.base" } },
+	Channel: { group: "Screen", contextPanel: { base: "Channels.base" } },
 	Clipping: {
 		contextPanel: {
 			base: (app, file) =>
 				isFileType(app, file, "Video") ? "Videos.base" : "Clippings.base",
 		},
 	},
-	Drink: { contextPanel: { base: "Drinks.base" } },
+	Drink: { group: "Health & Fitness", contextPanel: { base: "Drinks.base" } },
 	Event: {
 		display: eventConfig,
 		contextPanel: {
@@ -1095,7 +1095,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 		},
 	},
 	Runs: {
-		group: "Exercise",
+		group: "Health & Fitness",
 		standalone: true,
 		pickerLabel: "Runs",
 		display: runConfig,
@@ -1128,32 +1128,32 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 				}),
 		},
 	},
-	"Exercise Routine": { group: "Exercise", contextPanel: { base: "Exercise Routines.base" } },
-	Exercise: { group: "Exercise", contextPanel: { base: "Exercises.base" } },
-	"Food (Category)": { contextPanel: { base: "Food.base" } },
-	Genre: { group: "Media", contextPanel: { base: "Genres.base" } },
+	"Exercise Routine": { group: "Health & Fitness", contextPanel: { base: "Exercise Routines.base" } },
+	Exercise: { group: "Health & Fitness", contextPanel: { base: "Exercises.base" } },
+	"Food (Category)": { group: "Health & Fitness", contextPanel: { base: "Food.base" } },
+	Genre: { group: "Music", contextPanel: { base: "Genres.base" } },
 	Goal: { group: "Self Improvement", contextPanel: { base: "Goals.base" } },
 	Habit: { group: "Self Improvement", contextPanel: { base: "Habits.base" } },
 	Identity: { group: "Self Improvement", contextPanel: { base: "Identities.base" } },
-	Label: { group: "Media", contextPanel: { base: "Labels.base" } },
+	Label: { group: "Music", contextPanel: { base: "Labels.base" } },
 	Law: { contextPanel: { base: "Laws.base" } },
 	List: { contextPanel: { base: "Lists.base" } },
-	"Monthly Note": { contextPanel: { base: "Monthly Notes.base" } },
+	"Monthly Note": { group: "Periodic Notes", contextPanel: { base: "Monthly Notes.base" } },
 	Musing: { contextPanel: { base: "Musings.base" } },
 	Place: { contextPanel: { base: "Places.base" } },
 	Problem: { contextPanel: { base: "Problems.base" } },
 	"Productivity Tactic": { group: "Self Improvement", contextPanel: { base: "Productivity Tactics.base" } },
-	"Run Type": { group: "Exercise", contextPanel: { base: "Run Types.base" } },
-	"Running Plan": { group: "Exercise", contextPanel: { base: "Running Plans.base" } },
-	Show: { group: "Media", contextPanel: { base: "Shows.base" } },
+	"Run Type": { group: "Health & Fitness", contextPanel: { base: "Run Types.base" } },
+	"Running Plan": { group: "Health & Fitness", contextPanel: { base: "Running Plans.base" } },
+	Show: { group: "Screen", contextPanel: { base: "Shows.base" } },
 	Slogan: { contextPanel: { base: "Slogans.base" } },
 	"Sports Team": { contextPanel: { base: "Sports Teams.base" } },
 	Trait: { group: "Self Improvement", contextPanel: { base: "Traits.base" } },
 	"Web Site": { contextPanel: { base: "Web Sites.base" } },
-	"Weekly Review": { group: "Self Improvement", contextPanel: { base: "Weekly Reviews.base" } },
+	"Weekly Review": { group: "Periodic Notes", contextPanel: { base: "Weekly Reviews.base" } },
 	Wisdom: {
 		display: wisdomConfig,
 		contextPanel: { base: "Wisdom.base" },
 	},
-	Year: { contextPanel: { base: "Years.base" } },
+	Year: { group: "Periodic Notes", contextPanel: { base: "Years.base" } },
 };

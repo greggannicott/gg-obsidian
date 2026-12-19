@@ -20,7 +20,7 @@ import {
 } from "../choose-project-note-modal";
 import { getEpics } from "../epics";
 import { getProjects, Project } from "../projects";
-import { getTask } from "../tasks";
+import { getTask, TaskType } from "../tasks";
 import { taskSelectorOptions } from "../choose-task.modal";
 import {
 	getFilesWithCategory,
@@ -587,9 +587,8 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 				);
 				const tasks = files
 					.map((file) => getTask(app, file.path))
-					.filter((task): task is NonNullable<typeof task> =>
-						Boolean(task),
-					);
+					.filter((task): task is NonNullable<typeof task> => Boolean(task))
+					.filter((task) => !task.type?.includes(TaskType.BlogPost));
 				return {
 					options: taskSelectorOptions(app, tasks, {
 						placeholder: "Select a task...",

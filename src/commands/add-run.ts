@@ -152,7 +152,12 @@ function getLastKnownVo2Max(app: App): number | null {
 	return null;
 }
 
-export const addRun = async (app: App): Promise<void> => {
+export type AddRunOptions = { open?: boolean };
+
+export const addRun = async (
+	app: App,
+	options: AddRunOptions = {},
+): Promise<TFile | null> => {
 	const usedRunningPlan = await ConfirmModal.show(app, {
 		title: "Running Plan",
 		message: "Was a running plan used for this run?",
@@ -169,7 +174,7 @@ export const addRun = async (app: App): Promise<void> => {
 		});
 		if (!runningPlanFile) {
 			new Notice("A running plan must be selected");
-			return;
+			return null;
 		}
 		runningPlan = `[[${runningPlanFile.basename}]]`;
 		const runTypeFromPlan = getRunTypeFromFile(app, runningPlanFile);
@@ -182,7 +187,7 @@ export const addRun = async (app: App): Promise<void> => {
 		getText: (file) => file.basename,
 		initialValue: initialRunType,
 	});
-	if (!runTypeFile) return;
+	if (!runTypeFile) return null;
 	const runType = runTypeFile.basename;
 
 	let targetPace: string | null = null;
@@ -195,12 +200,12 @@ export const addRun = async (app: App): Promise<void> => {
 			},
 			requireMatch(/^\d+(\.\d+)?$/, "Target pace must be entered (e.g. 5.30)"),
 		);
-		if (targetPacePrompt.cancelled) return;
+		if (targetPacePrompt.cancelled) return null;
 		targetPace = targetPacePrompt.value;
 	}
 
 	const date = await DatePickerModal.show(app);
-	if (!date) return;
+	if (!date) return null;
 
 	const existingRunNote = findRunNoteOnDate(app, date);
 	if (existingRunNote) {
@@ -214,7 +219,7 @@ export const addRun = async (app: App): Promise<void> => {
 			console.error("ConfirmModal failed", error);
 			new Notice("ConfirmModal failed, see console");
 		}
-		if (!proceed) return;
+		if (!proceed) return null;
 	}
 
 	const runningFormEffortPrompt = await TextInputModal.showValidated(
@@ -225,7 +230,7 @@ export const addRun = async (app: App): Promise<void> => {
 		},
 		requireMatch(/^[1-5]$/, "Running form effort must be a number from 1 to 5"),
 	);
-	if (runningFormEffortPrompt.cancelled) return;
+	if (runningFormEffortPrompt.cancelled) return null;
 	const runningFormEffort = runningFormEffortPrompt.value;
 
 	const workoutTimePrompt = await TextInputModal.showValidated(
@@ -240,7 +245,7 @@ export const addRun = async (app: App): Promise<void> => {
 			"Workout time must be in HH:MM:SS format",
 		),
 	);
-	if (workoutTimePrompt.cancelled) return;
+	if (workoutTimePrompt.cancelled) return null;
 	const workoutTime = workoutTimePrompt.value;
 
 	const elapsedTimePrompt = await TextInputModal.showValidated(
@@ -255,7 +260,7 @@ export const addRun = async (app: App): Promise<void> => {
 			"Elapsed time must be in HH:MM:SS format, or left empty",
 		),
 	);
-	if (elapsedTimePrompt.cancelled) return;
+	if (elapsedTimePrompt.cancelled) return null;
 	const elapsedTime = elapsedTimePrompt.value;
 
 	const targetTimePrompt = await TextInputModal.showValidated(
@@ -270,7 +275,7 @@ export const addRun = async (app: App): Promise<void> => {
 			"Target time must be in HH:MM:SS format, or left empty",
 		),
 	);
-	if (targetTimePrompt.cancelled) return;
+	if (targetTimePrompt.cancelled) return null;
 	const targetTime = targetTimePrompt.value;
 
 	const distancePrompt = await TextInputModal.showValidated(
@@ -281,7 +286,7 @@ export const addRun = async (app: App): Promise<void> => {
 		},
 		requireMatch(/^\d+(\.\d+)?$/, "Distance must be a number (e.g. 21.1)"),
 	);
-	if (distancePrompt.cancelled) return;
+	if (distancePrompt.cancelled) return null;
 	const distance = distancePrompt.value;
 
 	const elevationGainPrompt = await TextInputModal.showValidated(
@@ -295,7 +300,7 @@ export const addRun = async (app: App): Promise<void> => {
 			"Elevation gain must be a number (e.g. 250 or -50)",
 		),
 	);
-	if (elevationGainPrompt.cancelled) return;
+	if (elevationGainPrompt.cancelled) return null;
 	const elevationGain = elevationGainPrompt.value;
 
 	const pacePrompt = await TextInputModal.showValidated(
@@ -306,7 +311,7 @@ export const addRun = async (app: App): Promise<void> => {
 		},
 		requireMatch(/^\d+(\.\d+)?$/, "Average pace must be a number (e.g. 5.30)"),
 	);
-	if (pacePrompt.cancelled) return;
+	if (pacePrompt.cancelled) return null;
 	const pace = pacePrompt.value;
 
 	const heartRatePrompt = await TextInputModal.showValidated(
@@ -317,7 +322,7 @@ export const addRun = async (app: App): Promise<void> => {
 		},
 		requireMatch(/^\d+$/, "Heart rate must be a number"),
 	);
-	if (heartRatePrompt.cancelled) return;
+	if (heartRatePrompt.cancelled) return null;
 	const heartRate = heartRatePrompt.value;
 
 	// A blank entry means no time in that zone and is recorded as 0.
@@ -339,7 +344,7 @@ export const addRun = async (app: App): Promise<void> => {
 			values: zoneValues,
 			error: zoneError,
 		});
-		if (zoneTimes.cancelled) return;
+		if (zoneTimes.cancelled) return null;
 
 		zoneTimesInSeconds = parseZoneTimes(zoneTimes.values);
 		const invalidZoneIndex = zoneTimesInSeconds.findIndex(
@@ -361,7 +366,7 @@ export const addRun = async (app: App): Promise<void> => {
 		},
 		requireMatch(/^\d+(\.\d+)?$/, "VO2 Max must be a number (e.g. 49.2)"),
 	);
-	if (vo2MaxPrompt.cancelled) return;
+	if (vo2MaxPrompt.cancelled) return null;
 	const vo2Max = vo2MaxPrompt.value;
 
 	const fileName = `${date} - ${runType}.md`;
@@ -370,7 +375,7 @@ export const addRun = async (app: App): Promise<void> => {
 	const file = await createFileFromTemplate(app, filePath, "Run");
 	if (!file) {
 		new Notice("Failed to create run note. Is the 'Run' template available?");
-		return;
+		return null;
 	}
 
 	const lastKnownWeight = getLastKnownWeight(app);
@@ -409,6 +414,9 @@ export const addRun = async (app: App): Promise<void> => {
 		fm["vo2-max"] = parseFloat(vo2Max);
 	});
 
-	await app.workspace.getLeaf(false).openFile(file);
+	if (options.open !== false) {
+		await app.workspace.getLeaf(false).openFile(file);
+	}
 	new Notice(`Created run note: ${file.basename}`);
+	return file;
 };

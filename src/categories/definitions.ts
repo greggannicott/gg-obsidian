@@ -1023,6 +1023,39 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 					: "Events.base",
 		},
 	},
+	Runs: {
+		standalone: true,
+		pickerLabel: "Runs",
+		display: eventConfig,
+		contextPanel: { base: "Runs.base" },
+		selector: {
+			buildOptions: (app, context) => {
+				const files = getFilesWithCategoryAndType(app, "Event", "Run");
+				return {
+					options: buildCategoryNoteSelector(
+						app,
+						"Runs",
+						files,
+						context.currentFile,
+					),
+					describe: (file: TFile) => ({
+						file,
+						label: file.basename,
+					}),
+				};
+			},
+		},
+		creation: {
+			kind: "bespoke",
+			labelFromCreatedNote: true,
+			label: () => "+ Add Run…",
+			meta: "Create a new run note",
+			create: async (app, _query, options) =>
+				(await import("src/commands/add-run")).addRun(app, {
+					open: options.open ?? false,
+				}),
+		},
+	},
 	"Exercise Routine": { contextPanel: { base: "Exercise Routines.base" } },
 	Exercise: { contextPanel: { base: "Exercises.base" } },
 	"Food (Category)": { contextPanel: { base: "Food.base" } },

@@ -874,7 +874,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 	// --- Reference / Media ---
 
 	Song: {
-		group: "Reference/Media",
+		group: "Media",
 		contextPanel: {
 			base: "Songs.base",
 			breadcrumbs: {
@@ -910,7 +910,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 		},
 	},
 	"YouTube Videos": {
-		group: "Reference/Media",
+		group: "Media",
 		pickerLabel: "YouTube Videos",
 		standalone: true,
 		contextPanel: { base: "Videos.base" },
@@ -976,7 +976,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 		},
 	},
 	Quote: {
-		group: "Reference/Media",
+		group: "Other",
 		contextPanel: { base: "Quotes.base" },
 		creation: {
 			kind: "bespoke",
@@ -1004,7 +1004,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 		},
 	},
 	"Music Release": {
-		group: "Reference/Media",
+		group: "Media",
 		actions: musicReleaseActions,
 		contextPanel: {
 			base: (app, file) =>
@@ -1020,11 +1020,11 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 		creation: { kind: "none" },
 	},
 	"Music Releases": {
-		group: "Reference/Media",
+		group: "Media",
 		creation: { kind: "none" },
 	},
 	Movie: {
-		group: "Reference/Media",
+		group: "Media",
 		contextPanel: { base: "Movies.base" },
 		selector: {
 			buildOptions: (app) => fileSelector(moviePickerOptions(app)),
@@ -1032,7 +1032,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 		creation: { kind: "none" },
 	},
 	Artist: {
-		group: "Reference/Media",
+		group: "Media",
 		contextPanel: { base: "Artists.base" },
 		selector: {
 			buildOptions: (app) => fileSelector(artistPickerOptions(app)),
@@ -1040,18 +1040,18 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 		creation: { directory: "References/" },
 	},
 	Company: {
-		group: "Reference/Media",
+		group: "Other",
 		contextPanel: { base: "Companies.base" },
 		creation: { directory: "References/" },
 	},
 	Person: {
-		group: "Reference/Media",
+		group: "Other",
 		display: personConfig,
 		contextPanel: { base: "People.base" },
 		creation: { directory: "References/" },
 	},
 	Consumption: {
-		group: "Reference/Media",
+		group: "Media",
 		includeInPicker: false,
 		contextPanel: {
 			base: (app, file) => {
@@ -1076,8 +1076,8 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 					: null,
 		},
 	},
-	Book: { group: "Reference/Media", contextPanel: { base: "Books.base" } },
-	Channel: { group: "Reference/Media", contextPanel: { base: "Channels.base" } },
+	Book: { group: "Media", contextPanel: { base: "Books.base" } },
+	Channel: { group: "Media", contextPanel: { base: "Channels.base" } },
 	Clipping: {
 		contextPanel: {
 			base: (app, file) =>
@@ -1131,11 +1131,11 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 	"Exercise Routine": { group: "Exercise", contextPanel: { base: "Exercise Routines.base" } },
 	Exercise: { group: "Exercise", contextPanel: { base: "Exercises.base" } },
 	"Food (Category)": { contextPanel: { base: "Food.base" } },
-	Genre: { group: "Reference/Media", contextPanel: { base: "Genres.base" } },
+	Genre: { group: "Media", contextPanel: { base: "Genres.base" } },
 	Goal: { group: "Self Improvement", contextPanel: { base: "Goals.base" } },
 	Habit: { group: "Self Improvement", contextPanel: { base: "Habits.base" } },
 	Identity: { group: "Self Improvement", contextPanel: { base: "Identities.base" } },
-	Label: { group: "Reference/Media", contextPanel: { base: "Labels.base" } },
+	Label: { group: "Media", contextPanel: { base: "Labels.base" } },
 	Law: { contextPanel: { base: "Laws.base" } },
 	List: { contextPanel: { base: "Lists.base" } },
 	"Monthly Note": { contextPanel: { base: "Monthly Notes.base" } },
@@ -1145,7 +1145,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 	"Productivity Tactic": { group: "Self Improvement", contextPanel: { base: "Productivity Tactics.base" } },
 	"Run Type": { group: "Exercise", contextPanel: { base: "Run Types.base" } },
 	"Running Plan": { group: "Exercise", contextPanel: { base: "Running Plans.base" } },
-	Show: { group: "Reference/Media", contextPanel: { base: "Shows.base" } },
+	Show: { group: "Media", contextPanel: { base: "Shows.base" } },
 	Slogan: { contextPanel: { base: "Slogans.base" } },
 	"Sports Team": { contextPanel: { base: "Sports Teams.base" } },
 	Trait: { group: "Self Improvement", contextPanel: { base: "Traits.base" } },

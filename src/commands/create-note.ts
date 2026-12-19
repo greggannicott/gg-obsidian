@@ -94,11 +94,11 @@ const ITEMS: CreateNoteItem[] = [
 	{ label: "Journal", group: "Journal", run: async () => null },
 	{ label: "Journal for a Problem", group: "Journal", run: (app, inline) => createJournalNoteForProblem(app, { open: !inline }) },
 	{ label: "Journal for an Experiment", group: "Journal", run: (app, inline) => createJournalNoteForExperiment(app, { open: !inline }) },
-	{ label: "Song", group: "Reference/Media", run: (app, inline) => createSongNote(app, { open: !inline, replaceSelection: !inline }) },
-	{ label: "Song (via General Rotation Playlist)", group: "Reference/Media", run: (app, inline) => openGeneralRotationPlaylistNote(app, { open: !inline }) },
-	{ label: "YouTube Video", group: "Reference/Media", run: (app, inline) => createYouTubeVideoNote(app, { open: !inline, replaceSelection: !inline }) },
-	{ label: "YouTube Video (via Liked Videos)", group: "Reference/Media", run: (app, inline) => createYouTubeVideoNoteFromLiked(app, { open: !inline }) },
-	{ label: "Quote", group: "Reference/Media", run: (app, inline) => createQuote(app, { open: !inline }) },
+	{ label: "Song", group: "Media", run: (app, inline) => createSongNote(app, { open: !inline, replaceSelection: !inline }) },
+	{ label: "Song (via General Rotation Playlist)", group: "Media", run: (app, inline) => openGeneralRotationPlaylistNote(app, { open: !inline }) },
+	{ label: "YouTube Video", group: "Media", run: (app, inline) => createYouTubeVideoNote(app, { open: !inline, replaceSelection: !inline }) },
+	{ label: "YouTube Video (via Liked Videos)", group: "Media", run: (app, inline) => createYouTubeVideoNoteFromLiked(app, { open: !inline }) },
+	{ label: "Quote", group: "Media", run: (app, inline) => createQuote(app, { open: !inline }) },
 ];
 
 // Journal item needs title prompt; handle specially below by overriding.
@@ -112,7 +112,7 @@ export async function createNote(
 	const inline = mode === "inline";
 
 	// Build grouping
-	const groups = ["Capture", "Work", "Journal", "Reference/Media"];
+	const groups = ["Capture", "Work", "Journal", "Media"];
 	const grouping = {
 		id: "create-note-groups",
 		label: "Group",

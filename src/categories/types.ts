@@ -11,7 +11,7 @@ export const CATEGORY_GROUPS = [
 	"Capture",
 	"Work",
 	"Journal",
-	"Reference/Media",
+	"Media",
 	"Exercise",
 	"Self Improvement",
 	"Other",

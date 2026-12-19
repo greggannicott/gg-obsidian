@@ -276,6 +276,22 @@ const eventConfig: CategoryDisplayConfig = {
 	],
 };
 
+const runConfig: CategoryDisplayConfig = {
+	...eventConfig,
+	getBadges: () => [],
+	getTitlePrefix: (app, file) => {
+		const raw = app.metadataCache.getFileCache(file)?.frontmatter?.[
+			"date-of-event"
+		];
+		if (raw instanceof Date) return raw.toISOString().slice(0, 10);
+		if (typeof raw === "string") {
+			const match = raw.match(/^\d{4}-\d{2}-\d{2}/);
+			if (match) return match[0];
+		}
+		return null;
+	},
+};
+
 const dateAddedValue = (app: App, file: TFile): number => {
 	const date = getFrontmatterString(app, file, "date-added");
 	if (!date) return 0;
@@ -1026,7 +1042,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 	Runs: {
 		standalone: true,
 		pickerLabel: "Runs",
-		display: eventConfig,
+		display: runConfig,
 		contextPanel: { base: "Runs.base" },
 		selector: {
 			buildOptions: (app, context) => {

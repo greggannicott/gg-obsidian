@@ -30,6 +30,7 @@ export type CategoryDisplayConfig = {
 	getSearchTexts?: (app: App, file: TFile) => string[];
 	getSubtext?: (app: App, file: TFile) => string | null;
 	getTitleRightMeta?: (app: App, file: TFile) => string | null;
+	getTitlePrefix?: (app: App, file: TFile) => string | null;
 	getBadges?: (app: App, file: TFile) => string[];
 	sortItems?: (app: App, a: TFile, b: TFile) => number;
 	rankGroupsByRelevance?: boolean;

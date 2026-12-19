@@ -39,6 +39,9 @@ export function buildCategoryNoteSelector(
 		getTitlePrefix: config.getTitlePrefix
 			? (file) => config.getTitlePrefix!(app, file)
 			: undefined,
+		getMeta: config.getMeta
+			? (file) => config.getMeta!(app, file)
+			: undefined,
 		getBadges: config.getBadges
 			? (file) => config.getBadges!(app, file)
 			: undefined,

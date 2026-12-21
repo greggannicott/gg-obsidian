@@ -9,6 +9,9 @@ export const ratingAction: ChoiceNoteAction = {
 	label: "Rating",
 	kind: "choice",
 	order: 2,
+	// The panel renders rating as the dedicated star control in the common
+	// properties section; keep this action for the file menu only.
+	surfaces: ["menu"],
 	clearable: true,
 	clearLabel: "Clear",
 	resolveTarget: (app: App, file: TFile) => {

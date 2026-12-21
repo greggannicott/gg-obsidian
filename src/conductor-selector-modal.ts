@@ -44,8 +44,9 @@ export type ConductorSelectorOptions<T> = {
 	loadItems?: () => Promise<T[]>;
 	// Text shown while `loadItems` is in flight. Defaults to "Loading…".
 	loadingText?: string;
-	// Single-select items rendered ahead of the regular list, outside any
-	// grouping or Recent section. They still participate in search.
+	// Items rendered ahead of the regular list, outside any grouping or Recent
+	// section. Static leading items are single-select only; dynamic leading
+	// items also work in multi-select. They still participate in search.
 	leadingItems?: T[];
 	// Dynamic leading items computed from the current query. When provided,
 	// these replace `leadingItems` and are always shown at the top (they do
@@ -230,8 +231,9 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 	private handleToggleKeydown: ((e: KeyboardEvent) => void) | null = null;
 	// Set by show(); resolves with null when the modal closes without a selection.
 	private resolveSelection: ((item: T | null) => void) | null = null;
-	// Set by showMulti(); resolves with [] when the modal closes without confirming.
-	private resolveMultiSelection: ((items: T[]) => void) | null = null;
+	// Set by showMulti*(); resolves with null when the modal closes without
+	// confirming, or with the confirmed selection set.
+	private resolveMultiSelection: ((items: T[] | null) => void) | null = null;
 	private readonly multiSelect: boolean;
 	private selectedItems: Set<T> = new Set();
 	private itemByElement = new WeakMap<HTMLElement, T>();
@@ -439,7 +441,7 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 			if (this.busy) return;
 			this.resolveSelection?.(null);
 			this.resolveSelection = null;
-			this.resolveMultiSelection?.([]);
+			this.resolveMultiSelection?.(null);
 			this.resolveMultiSelection = null;
 		}, 0);
 		super.onClose();
@@ -572,10 +574,10 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 		}
 
 		const q = query.trim();
-		const leadingItems = this.multiSelect
-			? []
-			: this.options.getLeadingItems
-				? this.options.getLeadingItems(q)
+		const leadingItems = this.options.getLeadingItems
+			? this.options.getLeadingItems(q)
+			: this.multiSelect
+				? []
 				: [...(this.options.leadingItems ?? [])];
 		const leadingSet = new Set(leadingItems);
 		const allItems = [
@@ -962,10 +964,11 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 	}
 
 	// Obsidian resolves Enter/clicks through selectSuggestion, which closes the
-	// modal BEFORE invoking onChooseSuggestion. Intercept group headers here so
-	// the selector stays open until an actual item is chosen. When an async
-	// handler is configured, run it here too so the picker stays open behind a
-	// spinner instead of closing before the work finishes.
+	// modal BEFORE invoking onChooseSuggestion. Intercept group headers and
+	// multi-select mouse clicks here so the selector stays open until the
+	// selection set is confirmed. When an async handler is configured, run it
+	// here too so the picker stays open behind a spinner instead of closing
+	// before the work finishes.
 	selectSuggestion(
 		value: ConductorSelectorEntry<T>,
 		evt: MouseEvent | KeyboardEvent,
@@ -988,6 +991,18 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 				return;
 			}
 			super.selectSuggestion(value, evt);
+			return;
+		}
+
+		if (this.multiSelect && value.kind === "item" && evt instanceof MouseEvent) {
+			evt.preventDefault();
+			// Obsidian's event `currentTarget` can be the suggestion list rather
+			// than the clicked row. Walk up from the click target until we find
+			// the exact row we rendered for this entry.
+			const el =
+				this.findSuggestionElement(evt.target, value) ??
+				this.findSuggestionElement(evt.currentTarget, value);
+			this.toggleItemSelection(el, value.item);
 			return;
 		}
 
@@ -1084,16 +1099,9 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 		}
 
 		if (this.multiSelect) {
-			// Clicking a row toggles it without closing; Enter (or any
-			// keyboard chooser) confirms the selection set.
-			if (evt instanceof MouseEvent) {
-				const el = evt.currentTarget;
-				this.toggleItemSelection(
-					el instanceof HTMLElement ? el : null,
-					item.item,
-				);
-				return;
-			}
+			// Mouse clicks are handled in selectSuggestion so the modal stays
+			// open; Enter (or any keyboard chooser) confirms the selection set.
+			if (evt instanceof MouseEvent) return;
 			this.confirmMultiSelection(evt, item.item);
 			return;
 		}
@@ -1212,10 +1220,21 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 		});
 	}
 
+	/** Backwards-compatible wrapper: cancelling resolves to an empty selection. */
 	static showMulti<T>(
 		app: App,
 		options: Omit<ConductorSelectorOptions<T>, "onSelect" | "multiSelect">,
 	): Promise<T[]> {
+		return this.showMultiWithCancel(app, options).then(
+			(selected) => selected ?? [],
+		);
+	}
+
+	/** Multi-select picker that distinguishes cancel from confirming empty. */
+	static showMultiWithCancel<T>(
+		app: App,
+		options: Omit<ConductorSelectorOptions<T>, "onSelect" | "multiSelect">,
+	): Promise<T[] | null> {
 		return new Promise((resolve) => {
 			const modal = new ConductorSelectorModal<T>(app, {
 				...options,
@@ -1240,6 +1259,20 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 		const item = el ? this.itemByElement.get(el) : undefined;
 		if (!item) return;
 		this.toggleItemSelection(el ?? null, item);
+	}
+
+	private findSuggestionElement(
+		target: EventTarget | null,
+		expected: ConductorSelectorEntry<T>,
+	): HTMLElement | null {
+		let el = target instanceof Element ? target : null;
+		while (el) {
+			if (this.entryByElement.get(el as HTMLElement) === expected) {
+				return el as HTMLElement;
+			}
+			el = el.parentElement;
+		}
+		return null;
 	}
 
 	private toggleItemSelection(el: HTMLElement | null, item: T): void {

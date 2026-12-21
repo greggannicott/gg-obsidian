@@ -1,5 +1,6 @@
 import { App, TFile } from "obsidian";
 
+import { renderCommonNotePropertiesSection } from "./common-section";
 import { getNoteContextPanelDefinition } from "./registry";
 import {
 	getPanelNoteActions,
@@ -50,6 +51,8 @@ export function createNoteContextPanel(
 		renderHeaderNoteActions(actionsEl, context);
 	}
 
+	const hasCommon = renderCommonNotePropertiesSection(panelEl, context);
+
 	const hasMeta =
 		Boolean(definition.controls?.length) || metaActionCount > 0;
 
@@ -65,7 +68,7 @@ export function createNoteContextPanel(
 		renderMetaNoteActions(controlsEl, context);
 	}
 
-	if (!hasHeader && !hasMeta) {
+	if (!hasHeader && !hasCommon && !hasMeta) {
 		panelEl.addClass("gg-note-context-panel--header-only");
 	}
 

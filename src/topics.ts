@@ -1,5 +1,11 @@
 import { App, TFile, parseFrontMatterStringArray } from "obsidian";
 
+import {
+	createFileFromTemplate,
+	sanitizeFileName,
+	vaultFileExists,
+} from "./utilities";
+
 export type Topic = {
 	name: string;
 	path: string;
@@ -40,6 +46,82 @@ export function getTopicNamesForNote(app: App, file: TFile): string[] {
 	return topics
 		.map((link) => link.replace(/^\[\[|\]\]$/g, "").split("|")[0].trim())
 		.filter((name) => name.length > 0);
+}
+
+/** Resolve a note's `topics` frontmatter links to Topic notes. */
+export function getTopicsForNote(
+	app: App,
+	file: TFile,
+	allTopics: Topic[] = getTopics(app),
+): Topic[] {
+	const byPath = new Map(allTopics.map((topic) => [topic.path, topic]));
+	const byName = new Map(
+		allTopics.map((topic) => [topic.name.toLowerCase(), topic]),
+	);
+
+	const frontmatter = app.metadataCache.getFileCache(file)?.frontmatter;
+	const links = parseFrontMatterStringArray(frontmatter, "topics");
+	if (!links || links.length === 0) return [];
+
+	const result: Topic[] = [];
+	const seenPaths = new Set<string>();
+	for (const rawLink of links) {
+		const link = rawLink
+			.replace(/^\[\[|\]\]$/g, "")
+			.split("|")[0]
+			.trim();
+		if (!link) continue;
+
+		const resolved = app.metadataCache.getFirstLinkpathDest(link, file.path);
+		const topic =
+			(resolved ? byPath.get(resolved.path) : undefined) ??
+			byName.get(link.toLowerCase());
+		if (!topic || seenPaths.has(topic.path)) continue;
+
+		seenPaths.add(topic.path);
+		result.push(topic);
+	}
+	return result;
+}
+
+export async function setTopicsForNote(
+	app: App,
+	file: TFile,
+	topics: Topic[],
+): Promise<void> {
+	const links: string[] = [];
+	const seenPaths = new Set<string>();
+	for (const topic of topics) {
+		if (!topic.name || seenPaths.has(topic.path)) continue;
+		seenPaths.add(topic.path);
+		links.push(`[[${topic.name}]]`);
+	}
+	await app.fileManager.processFrontMatter(file, (frontmatter) => {
+		frontmatter.topics = links;
+	});
+}
+
+function getUniqueTopicName(app: App, name: string): string {
+	if (!vaultFileExists(app, `${name}.md`)) return name;
+	let postfix = 0;
+	while (true) {
+		postfix++;
+		const candidate = `${name} - ${postfix}`;
+		if (!vaultFileExists(app, `${candidate}.md`)) return candidate;
+	}
+}
+
+export async function createTopicFromQuery(
+	app: App,
+	query: string,
+): Promise<Topic | null> {
+	const sanitized = sanitizeFileName(query);
+	if (!sanitized) return null;
+
+	const name = getUniqueTopicName(app, sanitized);
+	const file = await createFileFromTemplate(app, `${name}.md`, "Topic");
+	if (!file) return null;
+	return { name: file.basename, path: file.path, file };
 }
 
 function isTopicFile(app: App, file: TFile): boolean {

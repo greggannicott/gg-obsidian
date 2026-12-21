@@ -58,6 +58,10 @@ import { showAddToBacklog } from "./commands/add-to-backlog";
 import { showRateCurrentNote } from "./commands/rate-current-note";
 import { showSetDescriptionForCurrentNote } from "./commands/set-description";
 import {
+	showEditTopicsForCurrentNote,
+	showSetPrimaryTopicForCurrentNote,
+} from "./commands/edit-note-topics";
+import {
 	setTaskInputs,
 	setTaskOutputs,
 } from "./commands/set-task-notes";
@@ -510,6 +514,18 @@ export default class ConductorObsidian extends Plugin {
 			id: "set-description-for-current-note",
 			name: "Set Description for Current Note",
 			callback: () => void showSetDescriptionForCurrentNote(this.app),
+		});
+
+		this.addCommand({
+			id: "edit-topics-for-current-note",
+			name: "Edit Topics for Current Note",
+			callback: () => void showEditTopicsForCurrentNote(this.app),
+		});
+
+		this.addCommand({
+			id: "set-primary-topic",
+			name: "Set Primary Topic",
+			callback: () => void showSetPrimaryTopicForCurrentNote(this.app),
 		});
 
 		this.addCheckedCommand(

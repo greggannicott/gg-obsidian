@@ -5,7 +5,6 @@ import {
 	getDefinedCategories,
 } from "../categories/registry";
 import { isFileCategory } from "../utilities";
-import { getPanelNoteActions } from "./actions-area";
 import { getCategoryBreadcrumbPanel } from "./category-panel";
 import type { NoteContextPanelDefinition } from "./types";
 
@@ -33,7 +32,9 @@ export function getNoteContextPanelDefinition(
 	file: TFile,
 ): NoteContextPanelDefinition | null {
 	// Templates carry category frontmatter too, but aren't real notes.
-	if (file.path.startsWith("_templates/")) return null;
+	if (file.extension !== "md" || file.path.startsWith("_templates/")) {
+		return null;
+	}
 
 	const specific = getSpecificPanel(app, file);
 	if (specific) return specific;
@@ -41,10 +42,7 @@ export function getNoteContextPanelDefinition(
 	const breadcrumb = getCategoryBreadcrumbPanel(app, file);
 	if (breadcrumb) return breadcrumb;
 
-	// Notes without a configured breadcrumb still get one when they carry
-	// panel-surface note actions (e.g. the universal Rating action).
-	if (getPanelNoteActions(app, file).length > 0) {
-		return { categories: [] };
-	}
-	return null;
+	// Every note gets the common properties section (rating and topics), so all
+	// notes need at least an empty panel definition.
+	return { categories: [] };
 }

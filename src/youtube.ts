@@ -15,7 +15,7 @@ import {
 import { moment } from "obsidian";
 import { waitForVaultFile } from "./songs";
 
-const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{6,}$/;
+const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 
 export function extractYouTubeVideoId(text: string): string | null {
 	const trimmed = (text ?? "").trim();
@@ -98,7 +98,14 @@ export function videoPickerOptions(
 		placeholder: "Search YouTube for a video…",
 		emptyText: `Type at least ${YOUTUBE_SEARCH_MIN_LENGTH} characters or paste a YouTube URL`,
 		searchItems: (query: string) => {
-			const id = extractYouTubeVideoId(query);
+			const trimmed = query.trim();
+			// Only treat the query as a direct video lookup when it is a YouTube
+			// URL or a bare 11-character video ID (real YouTube IDs are 11
+			// chars). Plain search terms must never be misrouted to the
+			// by-id endpoint, which would 404 and surface as "no results".
+			const isUrl = /^https?:\/\//i.test(trimmed);
+			const isBareId = /^[A-Za-z0-9_-]{11}$/.test(trimmed);
+			const id = isUrl || isBareId ? extractYouTubeVideoId(trimmed) : null;
 			if (id) {
 				return getYouTubeVideo(id).then((v) => [v]);
 			}

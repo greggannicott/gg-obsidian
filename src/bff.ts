@@ -466,6 +466,208 @@ export async function createYouTubeVideoNote(
 	};
 }
 
+export type ApplePodcastEpisode = {
+  trackId: number;
+  collectionId: number;
+  trackName: string;
+  collectionName: string;
+  description?: string;
+  shortDescription?: string;
+  artworkUrl600?: string;
+  releaseDate?: string;
+  trackTimeMillis?: number;
+  trackViewUrl: string;
+  collectionViewUrl?: string;
+  country?: string;
+  notePath?: string;
+};
+
+export class PodcastEpisodeAlreadyExistsError extends Error {
+  readonly notePath: string;
+  constructor(notePath: string) {
+    super(
+      notePath
+        ? `A podcast episode note already exists at ${notePath}`
+        : "A podcast episode note already exists for this episode",
+    );
+    this.name = "PodcastEpisodeAlreadyExistsError";
+    this.notePath = notePath;
+  }
+}
+
+export type CreatePodcastEpisodeNoteResult = {
+  notePath: string;
+  podcastNotePath?: string;
+  episode: ApplePodcastEpisode;
+};
+
+export async function searchApplePodcastEpisodes(
+  query: string,
+  limit = 20,
+): Promise<ApplePodcastEpisode[]> {
+  const params = new URLSearchParams({ q: query, limit: String(limit) });
+  let response: Response;
+  try {
+    response = await fetch(
+      `${baseUrl}/pkm/apple-podcasts/episodes/search?${params}`,
+      { method: "GET", headers: { Accept: "application/json" } },
+    );
+  } catch (error) {
+    throw new Error(
+      `could not reach the BFF at ${baseUrl}: ${errorMessage(error)}`,
+    );
+  }
+  if (!response.ok) {
+    let detail = "";
+    try {
+      const body = (await response.json()) as { error?: unknown } | null;
+      if (typeof body?.error === "string") detail = `: ${body.error}`;
+    } catch {
+      // No JSON body.
+    }
+    throw new Error(
+      `BFF returned ${response.status} ${response.statusText}${detail}`,
+    );
+  }
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new Error("BFF returned an invalid search response");
+  }
+  if (!Array.isArray(body)) {
+    throw new Error("BFF returned an invalid search response");
+  }
+  return body as ApplePodcastEpisode[];
+}
+
+export async function resolveApplePodcastEpisode(
+  collectionId: number,
+  trackId: number,
+): Promise<ApplePodcastEpisode> {
+  const params = new URLSearchParams({
+    collectionId: String(collectionId),
+    trackId: String(trackId),
+  });
+  let response: Response;
+  try {
+    response = await fetch(
+      `${baseUrl}/pkm/apple-podcasts/episodes/resolve?${params}`,
+      { method: "GET", headers: { Accept: "application/json" } },
+    );
+  } catch (error) {
+    throw new Error(
+      `could not reach the BFF at ${baseUrl}: ${errorMessage(error)}`,
+    );
+  }
+  if (response.status === 404) {
+    throw new Error("Podcast episode not found");
+  }
+  if (!response.ok) {
+    let detail = "";
+    try {
+      const body = (await response.json()) as { error?: unknown } | null;
+      if (typeof body?.error === "string") detail = `: ${body.error}`;
+    } catch {
+      // No JSON body.
+    }
+    throw new Error(
+      `BFF returned ${response.status} ${response.statusText}${detail}`,
+    );
+  }
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new Error("BFF returned an invalid episode response");
+  }
+  return body as ApplePodcastEpisode;
+}
+
+export async function createPodcastEpisodeNote(
+  episodeUrl: string,
+): Promise<CreatePodcastEpisodeNoteResult> {
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/pkm/podcast-episodes`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({ url: episodeUrl }),
+    });
+  } catch (error) {
+    throw new Error(
+      `could not reach the BFF at ${baseUrl}: ${errorMessage(error)}`,
+    );
+  }
+
+  if (response.status === 409) {
+    const body = await response.json().catch(() => null);
+    const notePath = (body as { notePath?: unknown } | null)?.notePath;
+    throw new PodcastEpisodeAlreadyExistsError(
+      typeof notePath === "string" ? notePath : "",
+    );
+  }
+
+  if (!response.ok) {
+    let detail = "";
+    try {
+      const body = (await response.json()) as { error?: unknown } | null;
+      if (typeof body?.error === "string") detail = `: ${body.error}`;
+    } catch {
+      // No JSON body.
+    }
+    throw new Error(
+      `BFF returned ${response.status} ${response.statusText}${detail}`,
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new Error("BFF returned an invalid podcast response");
+  }
+
+  const notePath = (body as { notePath?: unknown } | null)?.notePath;
+  if (typeof notePath !== "string" || !notePath) {
+    throw new Error("BFF returned an invalid podcast response");
+  }
+  const podcastNotePath = (body as { podcastNotePath?: unknown } | null)?.podcastNotePath;
+  const episode = (body as { episode?: unknown } | null)?.episode;
+  return {
+    notePath,
+    podcastNotePath:
+      typeof podcastNotePath === "string" ? podcastNotePath : undefined,
+    episode: episode as ApplePodcastEpisode,
+  };
+}
+
+export function parseApplePodcastEpisodeUrl(
+  text: string,
+): { collectionId: number; trackId: number } | null {
+  const trimmed = (text ?? "").trim();
+  if (!trimmed) return null;
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.toLowerCase();
+  if (!host.includes("podcasts.apple.com")) return null;
+  const m = url.pathname.match(/\/id(\d+)/);
+  if (!m) return null;
+  const collectionId = Number(m[1]);
+  const i = url.searchParams.get("i");
+  if (!i) return null;
+  const trackId = Number(i);
+  if (!Number.isFinite(collectionId) || !Number.isFinite(trackId)) return null;
+  return { collectionId, trackId };
+}
+
 function errorMessage(error: unknown): string {
-	return error instanceof Error ? error.message : String(error);
+  return error instanceof Error ? error.message : String(error);
 }

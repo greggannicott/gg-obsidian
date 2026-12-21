@@ -1077,7 +1077,42 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 		},
 	},
 	Book: { group: "Other", contextPanel: { base: "Books.base" } },
-	Channel: { group: "Screen", contextPanel: { base: "Channels.base" } },
+	Channel: {
+		group: "Screen",
+		contextPanel: { base: "Channels.base" },
+		selector: {
+			buildOptions: (app, context) => {
+				const files = getFilesWithCategory(app, "Channel").filter(
+					(file) => !isFileType(app, file, "Podcast"),
+				);
+				return {
+					options: buildCategoryNoteSelector(app, "Channel", files, context.currentFile),
+					describe: (file: TFile) => ({ file, label: getNoteTitle(app, file) }),
+				};
+			},
+		},
+	},
+	Podcasts: {
+		group: "Podcasts",
+		standalone: true,
+		pickerLabel: "Podcasts",
+		contextPanel: { base: "Channels.base" },
+		selector: {
+			buildOptions: (app, context) => {
+				const files = getFilesWithCategoryAndType(app, "Channel", "Podcast");
+				return {
+					options: {
+						...buildCategoryNoteSelector(app, "Podcasts", files, context.currentFile),
+						getCover: (file: TFile) => {
+							const cover = app.metadataCache.getFileCache(file)?.frontmatter?.cover;
+							return typeof cover === "string" && cover.trim() ? cover.trim() : null;
+						},
+					},
+					describe: (file: TFile) => ({ file, label: getNoteTitle(app, file) }),
+				};
+			},
+		},
+	},
 	Clipping: {
 		contextPanel: {
 			base: (app, file) =>
@@ -1145,7 +1180,64 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 	"Productivity Tactic": { group: "Self Improvement", contextPanel: { base: "Productivity Tactics.base" } },
 	"Run Type": { group: "Health & Fitness", contextPanel: { base: "Run Types.base" } },
 	"Running Plan": { group: "Health & Fitness", contextPanel: { base: "Running Plans.base" } },
-	Show: { group: "Screen", contextPanel: { base: "Shows.base" } },
+	Show: {
+		group: "Screen",
+		contextPanel: { base: "Shows.base" },
+		selector: {
+			buildOptions: (app, context) => {
+				const files = getFilesWithCategory(app, "Show").filter(
+					(file) => !isFileType(app, file, "Podcast Episode"),
+				);
+				return {
+					options: buildCategoryNoteSelector(app, "Show", files, context.currentFile),
+					describe: (file: TFile) => ({ file, label: getNoteTitle(app, file) }),
+				};
+			},
+		},
+	},
+	"Podcast Episodes": {
+		group: "Podcasts",
+		standalone: true,
+		pickerLabel: "Podcast Episodes",
+		contextPanel: { base: "Shows.base" },
+		selector: {
+			buildOptions: (app, context) => {
+				const files = getFilesWithCategoryAndType(app, "Show", "Podcast Episode");
+				return {
+					options: {
+						...buildCategoryNoteSelector(app, "Podcast Episodes", files, context.currentFile),
+						getSearchText: (file: TFile) => {
+							const fm = app.metadataCache.getFileCache(file)?.frontmatter;
+							const channel =
+								(typeof fm?.channel === "string" && fm?.channel) ||
+								(Array.isArray(fm?.channel) ? (fm?.channel as string[]).join(" ") : "");
+							return `${file.basename} ${channel}`.trim();
+						},
+						getCover: (file: TFile) => {
+							const cover = app.metadataCache.getFileCache(file)?.frontmatter?.cover;
+							return typeof cover === "string" && cover.trim() ? cover.trim() : null;
+						},
+					},
+					describe: (file: TFile) => ({ file, label: getNoteTitle(app, file) }),
+				};
+			},
+		},
+		creation: {
+			kind: "bespoke",
+			labelFromCreatedNote: true,
+			label: (query) =>
+				query
+					? `+ Search Apple Podcasts for “${query}”…`
+					: "+ Search Apple Podcasts for a podcast episode…",
+			meta: "Search Apple Podcasts, then create the matching Podcast Episode note",
+			create: async (app, query, options) =>
+				(await import("src/commands/create-apple-podcast-episode-note")).createPodcastEpisodeNote(app, {
+					open: options.open ?? false,
+					replaceSelection: false,
+					query,
+				}),
+		},
+	},
 	Slogan: { contextPanel: { base: "Slogans.base" } },
 	"Sports Team": { contextPanel: { base: "Sports Teams.base" } },
 	Trait: { group: "Self Improvement", contextPanel: { base: "Traits.base" } },

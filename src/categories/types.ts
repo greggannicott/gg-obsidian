@@ -13,6 +13,7 @@ export const CATEGORY_GROUPS = [
 	"Journal",
 	"Music",
 	"Screen",
+	"Podcasts",
 	"Health & Fitness",
 	"Self Improvement",
 	"Periodic Notes",

@@ -1270,11 +1270,19 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 	"Running Plan": { group: "Health & Fitness", contextPanel: { base: "Running Plans.base" } },
 	Show: {
 		group: "Screen",
+		includeInPicker: false,
 		contextPanel: { base: "Shows.base" },
 		selector: {
 			buildOptions: (app, context) => {
 				const files = getFilesWithCategory(app, "Show").filter(
-					(file) => !isFileType(app, file, "Podcast Episode"),
+					(file) =>
+						!isFileType(
+							app,
+							file,
+							"Podcast Episode",
+							"TV Show",
+							"Radio Show",
+						),
 				);
 				return {
 					options: buildCategoryNoteSelector(app, "Show", files, context.currentFile),
@@ -1282,6 +1290,116 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 				};
 			},
 		},
+		creation: { kind: "none" },
+	},
+	"TV Shows": {
+		group: "Screen",
+		standalone: true,
+		pickerLabel: "TV Shows",
+		contextPanel: { base: "Shows.base" },
+		selector: {
+			buildOptions: (app, context) => {
+				const files = getFilesWithCategoryAndType(app, "Show", "TV Show");
+				return {
+					options: {
+						...buildCategoryNoteSelector(app, "TV Shows", files, context.currentFile),
+						getSearchText: (file: TFile) => {
+							const fm = app.metadataCache.getFileCache(file)?.frontmatter;
+							const channel =
+								(typeof fm?.channel === "string" && fm?.channel) ||
+								(Array.isArray(fm?.channel) ? (fm?.channel as string[]).join(" ") : "");
+							return `${file.basename} ${channel}`.trim();
+						},
+						getCover: (file: TFile) => {
+							const cover = app.metadataCache.getFileCache(file)?.frontmatter?.cover;
+							return typeof cover === "string" && cover.trim() ? cover.trim() : null;
+						},
+						groupings: [
+							{
+								id: "channel",
+								label: "By Channel",
+								toggleKey: "c",
+								buildGroups: (files) => {
+									const buckets = new Map<string, TFile[]>();
+									for (const file of files) {
+										const channel =
+											getFirstWikilinkValue(app, file, "channel") ??
+											"Unknown Channel";
+										if (!buckets.has(channel)) buckets.set(channel, []);
+										buckets.get(channel)!.push(file);
+									}
+									return [...buckets.entries()]
+										.sort(([a], [b]) => a.localeCompare(b))
+										.map(([channel, bucket]) => ({
+											header: channel,
+											items: bucket.sort((x, y) =>
+												x.basename.localeCompare(y.basename),
+											),
+										}));
+								},
+							},
+						],
+						initialGroupingId: "channel",
+					},
+					describe: (file: TFile) => ({ file, label: getNoteTitle(app, file) }),
+				};
+			},
+		},
+		creation: { kind: "none" },
+	},
+	"Radio Shows": {
+		group: "Music",
+		standalone: true,
+		pickerLabel: "Radio Shows",
+		contextPanel: { base: "Shows.base" },
+		selector: {
+			buildOptions: (app, context) => {
+				const files = getFilesWithCategoryAndType(app, "Show", "Radio Show");
+				return {
+					options: {
+						...buildCategoryNoteSelector(app, "Radio Shows", files, context.currentFile),
+						getSearchText: (file: TFile) => {
+							const fm = app.metadataCache.getFileCache(file)?.frontmatter;
+							const channel =
+								(typeof fm?.channel === "string" && fm?.channel) ||
+								(Array.isArray(fm?.channel) ? (fm?.channel as string[]).join(" ") : "");
+							const hosts =
+								(typeof fm?.hosts === "string" && fm?.hosts) ||
+								(Array.isArray(fm?.hosts) ? (fm?.hosts as string[]).join(" ") : "");
+							return `${file.basename} ${channel} ${hosts}`.trim();
+						},
+						groupings: [
+							{
+								id: "channel",
+								label: "By Radio Station",
+								toggleKey: "r",
+								buildGroups: (files) => {
+									const buckets = new Map<string, TFile[]>();
+									for (const file of files) {
+										const channel =
+											getFirstWikilinkValue(app, file, "channel") ??
+											"Unknown Radio Station";
+										if (!buckets.has(channel)) buckets.set(channel, []);
+										buckets.get(channel)!.push(file);
+									}
+									return [...buckets.entries()]
+										.sort(([a], [b]) => a.localeCompare(b))
+										.map(([channel, bucket]) => ({
+											header: channel,
+											items: bucket.sort((x, y) =>
+												x.basename.localeCompare(y.basename),
+											),
+										}));
+								},
+							},
+						],
+						initialGroupingId: "channel",
+					},
+					describe: (file: TFile) => ({ file, label: getNoteTitle(app, file) }),
+				};
+			},
+		},
+		creation: { kind: "none" },
 	},
 	"Podcast Episodes": {
 		group: "Podcasts",

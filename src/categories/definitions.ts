@@ -1079,11 +1079,21 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 	Book: { group: "Other", contextPanel: { base: "Books.base" } },
 	Channel: {
 		group: "Screen",
+		includeInPicker: false,
 		contextPanel: { base: "Channels.base" },
 		selector: {
 			buildOptions: (app, context) => {
 				const files = getFilesWithCategory(app, "Channel").filter(
-					(file) => !isFileType(app, file, "Podcast"),
+					(file) =>
+						!isFileType(
+							app,
+							file,
+							"Podcast",
+							"YouTube Channel",
+							"Radio Station",
+							"Streaming Platform",
+							"TV Channel",
+						),
 				);
 				return {
 					options: buildCategoryNoteSelector(app, "Channel", files, context.currentFile),
@@ -1091,6 +1101,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 				};
 			},
 		},
+		creation: { kind: "none" },
 	},
 	Podcasts: {
 		group: "Podcasts",
@@ -1112,6 +1123,83 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 				};
 			},
 		},
+		creation: { kind: "none" },
+	},
+	"YouTube Channels": {
+		group: "Screen",
+		standalone: true,
+		pickerLabel: "YouTube Channels",
+		contextPanel: { base: "Channels.base" },
+		selector: {
+			buildOptions: (app, context) => {
+				const files = getFilesWithCategoryAndType(app, "Channel", "YouTube Channel");
+				return {
+					options: {
+						...buildCategoryNoteSelector(app, "YouTube Channels", files, context.currentFile),
+						getCover: (file: TFile) => {
+							const cover = app.metadataCache.getFileCache(file)?.frontmatter?.cover;
+							return typeof cover === "string" && cover.trim() ? cover.trim() : null;
+						},
+					},
+					describe: (file: TFile) => ({ file, label: getNoteTitle(app, file) }),
+				};
+			},
+		},
+		creation: { kind: "none" },
+	},
+	"Radio Stations": {
+		group: "Music",
+		standalone: true,
+		pickerLabel: "Radio Stations",
+		contextPanel: { base: "Channels.base" },
+		selector: {
+			buildOptions: (app, context) => {
+				const files = getFilesWithCategoryAndType(app, "Channel", "Radio Station");
+				return {
+					options: {
+						...buildCategoryNoteSelector(app, "Radio Stations", files, context.currentFile),
+						getCover: (file: TFile) => {
+							const cover = app.metadataCache.getFileCache(file)?.frontmatter?.cover;
+							return typeof cover === "string" && cover.trim() ? cover.trim() : null;
+						},
+					},
+					describe: (file: TFile) => ({ file, label: getNoteTitle(app, file) }),
+				};
+			},
+		},
+		creation: { kind: "none" },
+	},
+	"Streaming Platforms": {
+		group: "Screen",
+		standalone: true,
+		pickerLabel: "Streaming Platforms",
+		contextPanel: { base: "Channels.base" },
+		selector: {
+			buildOptions: (app, context) => {
+				const files = getFilesWithCategoryAndType(app, "Channel", "Streaming Platform");
+				return {
+					options: buildCategoryNoteSelector(app, "Streaming Platforms", files, context.currentFile),
+					describe: (file: TFile) => ({ file, label: getNoteTitle(app, file) }),
+				};
+			},
+		},
+		creation: { kind: "none" },
+	},
+	"TV Channels": {
+		group: "Screen",
+		standalone: true,
+		pickerLabel: "TV Channels",
+		contextPanel: { base: "Channels.base" },
+		selector: {
+			buildOptions: (app, context) => {
+				const files = getFilesWithCategoryAndType(app, "Channel", "TV Channel");
+				return {
+					options: buildCategoryNoteSelector(app, "TV Channels", files, context.currentFile),
+					describe: (file: TFile) => ({ file, label: getNoteTitle(app, file) }),
+				};
+			},
+		},
+		creation: { kind: "none" },
 	},
 	Clipping: {
 		contextPanel: {

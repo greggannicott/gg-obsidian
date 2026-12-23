@@ -297,7 +297,8 @@ If your plugin does not need CSS, delete this file.
 	color: color-mix(in srgb, var(--text-on-accent) 85%, transparent);
 }
 
-.conductor-suggest-selected .conductor-suggest-meta-label {
+.conductor-suggest-selected .conductor-suggest-meta-label,
+.conductor-suggest-selected .conductor-suggest-subtext {
 	color: color-mix(in srgb, var(--text-on-accent) 65%, transparent);
 }
 

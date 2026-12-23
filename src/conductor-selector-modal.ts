@@ -52,6 +52,10 @@ export type ConductorSelectorOptions<T> = {
 	// these replace `leadingItems` and are always shown at the top (they do
 	// not need to fuzzy-match the query), so they can reflect the typed value.
 	getLeadingItems?: (query: string) => T[];
+	// Multi-select only: when a dynamic leading item is toggled on, replace it
+	// in the selection with the returned item (e.g. a staged item added to
+	// `items`) and re-render the list. Return null to leave it as-is.
+	promoteLeadingItem?: (item: T) => T | null;
 	placeholder?: string;
 	emptyText?: string;
 	// Pre-fills the search input on open.
@@ -112,6 +116,10 @@ export type ConductorSelectorOptions<T> = {
 	// Multi-select only: when nothing is checked, Enter confirms an empty
 	// selection instead of auto-selecting the highlighted/first item.
 	allowEmptySelection?: boolean;
+	// Multi-select only: also confirm with Cmd/Ctrl+Enter from any row, and
+	// let plain Enter activate a dynamic leading item (e.g. "Create …")
+	// instead of confirming the selection set.
+	confirmWithModEnter?: boolean;
 	// Multi-select only: items already checked when the modal opens.
 	initialSelection?: T[];
 	// Opts the picker into accepting text that matches no item. While searching,
@@ -239,6 +247,10 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 	private itemByElement = new WeakMap<HTMLElement, T>();
 	private entryByElement = new WeakMap<HTMLElement, ConductorSelectorEntry<T>>();
 	private suggestionListEl: HTMLElement | null = null;
+	// Dynamic leading items from the most recent render, so a multi-select
+	// toggle can tell whether the chosen row was a leading item (fresh objects
+	// are returned on every getLeadingItems call).
+	private lastLeadingItems: T[] = [];
 	private readonly getRecentItemId: (item: T) => string;
 	private readonly recentLimit: number;
 	private busy = false;
@@ -319,6 +331,20 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 		this.handleToggleKeydown = (e: KeyboardEvent) => {
 			if (e.isComposing) return;
 
+			// Capture phase on modalEl so this runs before Obsidian's own
+			// Enter handler on the search input.
+			if (
+				this.multiSelect &&
+				this.options.confirmWithModEnter &&
+				(e.metaKey || e.ctrlKey) &&
+				e.key === "Enter"
+			) {
+				e.preventDefault();
+				e.stopPropagation();
+				this.confirmMultiSelection(e, null);
+				return;
+			}
+
 			if (
 				this.multiSelect &&
 				(e.ctrlKey || e.metaKey) &&
@@ -350,7 +376,11 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 			this.updateInstructions();
 			this.inputEl.dispatchEvent(new Event("input"));
 		};
-		this.inputEl.addEventListener("keydown", this.handleToggleKeydown);
+		this.modalEl.addEventListener(
+			"keydown",
+			this.handleToggleKeydown,
+			true,
+		);
 	}
 
 	/**
@@ -424,7 +454,11 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 			this.closedWhileBusy = true;
 		}
 		if (this.handleToggleKeydown) {
-			this.inputEl.removeEventListener("keydown", this.handleToggleKeydown);
+			this.modalEl.removeEventListener(
+				"keydown",
+				this.handleToggleKeydown,
+				true,
+			);
 			this.handleToggleKeydown = null;
 		}
 		if (this.searchTimer !== null) {
@@ -579,6 +613,7 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 			: this.multiSelect
 				? []
 				: [...(this.options.leadingItems ?? [])];
+		this.lastLeadingItems = this.options.getLeadingItems ? leadingItems : [];
 		const leadingSet = new Set(leadingItems);
 		const allItems = [
 			...leadingItems,
@@ -1006,6 +1041,31 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 			return;
 		}
 
+		if (
+			this.multiSelect &&
+			this.options.confirmWithModEnter &&
+			!(evt instanceof MouseEvent)
+		) {
+			if (evt.metaKey || evt.ctrlKey) {
+				this.confirmMultiSelection(
+					evt,
+					value.kind === "item" ? value.item : null,
+				);
+				return;
+			}
+			// Plain Enter activates a dynamic leading item (staging a new
+			// topic without closing), but confirms on regular rows just like
+			// every other multi-select picker.
+			if (
+				value.kind === "item" &&
+				this.lastLeadingItems.includes(value.item)
+			) {
+				evt.preventDefault();
+				this.toggleHighlightedSelection();
+				return;
+			}
+		}
+
 		if (!this.multiSelect && this.options.onSelectAsync) {
 			evt.preventDefault();
 			if (this.busy) return;
@@ -1279,6 +1339,20 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 		const nowSelected = !this.selectedItems.has(item);
 		if (nowSelected) {
 			this.selectedItems.add(item);
+			// A dynamic leading item (e.g. "Create …") can be promoted into a
+			// regular item that joins `items` and replaces it in the selection.
+			const promote = this.options.promoteLeadingItem;
+			if (promote && this.lastLeadingItems.includes(item)) {
+				const promoted = promote(item);
+				if (promoted !== null && !this.selectedItems.has(promoted)) {
+					this.selectedItems.delete(item);
+					this.selectedItems.add(promoted);
+				}
+				// Re-render so the promoted item appears in the list and the
+				// leading "create" row disappears.
+				this.inputEl.dispatchEvent(new Event("input"));
+				return;
+			}
 		} else {
 			this.selectedItems.delete(item);
 		}
@@ -1300,7 +1374,12 @@ export class ConductorSelectorModal<T> extends SuggestModal<
 		if (this.multiSelect) {
 			instructions.push(
 				{ command: "ctrl+space", purpose: "toggle" },
-				{ command: "↵", purpose: "confirm selection" },
+				{
+					command: this.options.confirmWithModEnter
+						? "↵ / ⌘↵"
+						: "↵",
+					purpose: "confirm selection",
+				},
 			);
 		}
 		if (instructions.length > 0) this.setInstructions(instructions);

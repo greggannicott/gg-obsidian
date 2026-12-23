@@ -681,6 +681,14 @@ If your plugin does not need CSS, delete this file.
 	--link-decoration-hover: none;
 	--gg-note-context-panel-row-height: 30px;
 	--gg-note-context-panel-control-height: 20px;
+	/* Keep full width when mounted inside containers that become flex/grid
+	   (e.g. Obsidian note thumbnails in mod-header). */
+	width: 100%;
+	box-sizing: border-box;
+	flex: 0 0 100%;
+	grid-column: 1 / -1;
+	align-self: stretch;
+	min-width: 0;
 }
 
 /* Links inside the panel never show an underline. */

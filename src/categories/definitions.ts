@@ -1029,7 +1029,21 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 		selector: {
 			buildOptions: (app) => fileSelector(moviePickerOptions(app)),
 		},
-		creation: { kind: "none" },
+		creation: {
+			kind: "bespoke",
+			labelFromCreatedNote: true,
+			label: (query) =>
+				query
+					? `+ Search IMDb for “${query}”…`
+					: "+ Search IMDb for a movie…",
+			meta: "Search IMDb, then create the matching Movie note",
+			create: async (app, query, options) =>
+				(await import("src/commands/create-movie-note")).createMovieNote(app, {
+					open: options.open ?? false,
+					replaceSelection: false,
+					query,
+				}),
+		},
 	},
 	Artist: {
 		group: "Music",

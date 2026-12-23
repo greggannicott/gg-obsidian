@@ -668,6 +668,154 @@ export function parseApplePodcastEpisodeUrl(
   return { collectionId, trackId };
 }
 
+export type IMDbMovie = {
+	id: string;
+	title: string;
+	year?: number;
+	genres?: string[];
+	directors?: string[];
+	actors?: string[];
+	cover?: string;
+	duration?: string;
+	imdbRating?: number;
+	synopsis?: string;
+	cast?: string;
+	url: string;
+	notePath?: string;
+};
+
+export class MovieAlreadyExistsError extends Error {
+	readonly notePath: string;
+
+	constructor(notePath: string) {
+		super(
+			notePath
+				? `A movie note already exists at ${notePath}`
+				: "A movie note already exists for this movie",
+		);
+		this.name = "MovieAlreadyExistsError";
+		this.notePath = notePath;
+	}
+}
+
+export type CreateMovieNoteResult = {
+	notePath: string;
+	movie: IMDbMovie;
+};
+
+export function extractIMDbTitleId(text: string): string | null {
+	const trimmed = (text ?? "").trim();
+	if (!trimmed) return null;
+	if (/^tt\d{7,}$/.test(trimmed)) return trimmed;
+	const idFromText = trimmed.match(/tt\d{7,}/);
+	let url: URL | null = null;
+	try {
+		url = new URL(trimmed);
+	} catch {
+		// May be a bare ID or a URL without a scheme.
+	}
+	if (url && url.hostname.toLowerCase().includes("imdb.com")) {
+		const m = url.pathname.match(/\/title\/(tt\d{7,})/);
+		if (m) return m[1];
+	}
+	if (!url && trimmed.toLowerCase().includes("imdb.com/title/")) {
+		const m = trimmed.match(/\/title\/(tt\d{7,})/);
+		if (m) return m[1];
+	}
+	return idFromText ? idFromText[0] : null;
+}
+
+export async function searchIMDbMovies(
+	query: string,
+	limit = 20,
+): Promise<IMDbMovie[]> {
+	const params = new URLSearchParams({ q: query, limit: String(limit) });
+	let response: Response;
+	try {
+		response = await fetch(`${baseUrl}/pkm/imdb/movies/search?${params}`, {
+			method: "GET",
+			headers: { Accept: "application/json" },
+		});
+	} catch (error) {
+		throw new Error(
+			`could not reach the BFF at ${baseUrl}: ${errorMessage(error)}`,
+		);
+	}
+	if (!response.ok) {
+		throw new Error(
+			`BFF returned ${response.status} ${response.statusText}${await bffErrorDetail(response)}`,
+		);
+	}
+	let body: unknown;
+	try {
+		body = await response.json();
+	} catch {
+		throw new Error("BFF returned an invalid movie search response");
+	}
+	if (!Array.isArray(body)) {
+		throw new Error("BFF returned an invalid movie search response");
+	}
+	return body as IMDbMovie[];
+}
+
+export async function createMovieNote(
+	url: string,
+	flags: { toWatch: boolean; watched: boolean },
+): Promise<CreateMovieNoteResult> {
+	let response: Response;
+	try {
+		response = await fetch(`${baseUrl}/pkm/movies`, {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				Accept: "application/json",
+			},
+			body: JSON.stringify({ url, ...flags }),
+		});
+	} catch (error) {
+		throw new Error(
+			`could not reach the BFF at ${baseUrl}: ${errorMessage(error)}`,
+		);
+	}
+
+	if (response.status === 409) {
+		const body = await response.json().catch(() => null);
+		const notePath = (body as { notePath?: unknown } | null)?.notePath;
+		throw new MovieAlreadyExistsError(
+			typeof notePath === "string" ? notePath : "",
+		);
+	}
+	if (!response.ok) {
+		throw new Error(
+			`BFF returned ${response.status} ${response.statusText}${await bffErrorDetail(response)}`,
+		);
+	}
+
+	let body: unknown;
+	try {
+		body = await response.json();
+	} catch {
+		throw new Error("BFF returned an invalid movie response");
+	}
+	const notePath = (body as { notePath?: unknown } | null)?.notePath;
+	if (typeof notePath !== "string" || !notePath) {
+		throw new Error("BFF returned an invalid movie response");
+	}
+	return {
+		notePath,
+		movie: (body as { movie?: unknown } | null)?.movie as IMDbMovie,
+	};
+}
+
+async function bffErrorDetail(response: Response): Promise<string> {
+	try {
+		const body = (await response.json()) as { error?: unknown } | null;
+		return typeof body?.error === "string" ? `: ${body.error}` : "";
+	} catch {
+		return "";
+	}
+}
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }

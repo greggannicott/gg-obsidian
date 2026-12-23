@@ -16,6 +16,38 @@ function removePanel(parent: HTMLElement): void {
 	parent
 		.querySelectorAll<HTMLElement>(`:scope > .${NOTE_CONTEXT_PANEL_CLASS}`)
 		.forEach((el) => el.remove());
+	// Panel may live inside mod-header (reading view) when parent is the sizer.
+	const header = parent.querySelector<HTMLElement>(":scope > .mod-header");
+	if (header) {
+		header
+			.querySelectorAll<HTMLElement>(`:scope > .${NOTE_CONTEXT_PANEL_CLASS}`)
+			.forEach((el) => el.remove());
+	}
+	// Panel may live inside metadata-container (live preview) when parent is cm-sizer.
+	const metadata = parent.querySelector<HTMLElement>(":scope > .metadata-container");
+	if (metadata) {
+		metadata
+			.querySelectorAll<HTMLElement>(`:scope > .${NOTE_CONTEXT_PANEL_CLASS}`)
+			.forEach((el) => el.remove());
+	}
+}
+
+function getCleanupRoots(parent: HTMLElement): HTMLElement[] {
+	const roots = [parent];
+	if (parent.classList.contains("mod-header")) {
+		const sizer = parent.parentElement;
+		if (sizer?.classList.contains("markdown-preview-sizer")) roots.push(sizer);
+	} else if (parent.classList.contains("markdown-preview-sizer")) {
+		const header = parent.querySelector<HTMLElement>(":scope > .mod-header");
+		if (header) roots.push(header);
+	} else if (parent.classList.contains("metadata-container")) {
+		const sizer = parent.parentElement;
+		if (sizer?.classList.contains("cm-sizer")) roots.push(sizer);
+	} else if (parent.classList.contains("cm-sizer")) {
+		const metadata = parent.querySelector<HTMLElement>(":scope > .metadata-container");
+		if (metadata) roots.push(metadata);
+	}
+	return roots;
 }
 
 function mountPanel(
@@ -24,17 +56,27 @@ function mountPanel(
 	file: TFile,
 	force: boolean,
 ): void {
+	const cleanupRoots = getCleanupRoots(host.parent);
 	const existing = host.parent.querySelector<HTMLElement>(
 		`:scope > .${NOTE_CONTEXT_PANEL_CLASS}`,
 	);
-	if (existing && !force && existing.dataset.path === file.path) return;
+	if (existing && !force && existing.dataset.path === file.path) {
+		for (const root of cleanupRoots) {
+			root
+				.querySelectorAll<HTMLElement>(`:scope > .${NOTE_CONTEXT_PANEL_CLASS}`)
+				.forEach((el) => {
+					if (el !== existing) el.remove();
+				});
+		}
+		return;
+	}
 
-	removePanel(host.parent);
+	for (const root of cleanupRoots) removePanel(root);
 	const panelEl = createNoteContextPanel(app, file);
 	if (!panelEl) return;
 
 	if (!host.anchor) {
-		host.parent.prepend(panelEl);
+		host.parent.append(panelEl);
 		return;
 	}
 	if (host.before) {
@@ -50,11 +92,23 @@ function getReadingViewHost(view: MarkdownView): PanelHost | null {
 	);
 	if (!sizer) return null;
 
+	// Mount inside mod-header so the panel stays in the header area and
+	// doesn't interfere with Obsidian's embedded-backlinks placement (which
+	// can be inserted as a sizer sibling in newer Obsidian versions).
 	const header = sizer.querySelector<HTMLElement>(":scope > .mod-header");
+	if (header) return { parent: header, anchor: null };
+
+	// Fallback for older/unusual DOM: keep panel before note content and
+	// before embedded backlinks if present.
+	const backlinks = sizer.querySelector<HTMLElement>(
+		":scope > .embedded-backlinks",
+	);
+	if (backlinks) return { parent: sizer, anchor: backlinks, before: true };
+
 	const pusher = sizer.querySelector<HTMLElement>(
 		":scope > .markdown-preview-pusher",
 	);
-	return { parent: sizer, anchor: header ?? pusher };
+	return { parent: sizer, anchor: pusher };
 }
 
 function getLivePreviewHost(view: MarkdownView): PanelHost | null {
@@ -66,17 +120,27 @@ function getLivePreviewHost(view: MarkdownView): PanelHost | null {
 	const sizer = sourceView.querySelector<HTMLElement>(".cm-sizer");
 	if (!sizer) return null;
 
+	// Mount inside metadata-container when present so we don't alter the
+	// cm-sizer sibling order (newer Obsidian places embedded backlinks as a
+	// sizer sibling; inserting our panel there can push the body below them).
 	const metadata = sizer.querySelector<HTMLElement>(
 		":scope > .metadata-container",
 	);
+	if (metadata) return { parent: metadata, anchor: null };
+
 	const title = sizer.querySelector<HTMLElement>(":scope > .inline-title");
-	if (metadata ?? title) {
-		return { parent: sizer, anchor: metadata ?? title };
-	}
+	if (title) return { parent: sizer, anchor: title };
 
 	const content = sizer.querySelector<HTMLElement>(
 		":scope > .cm-contentContainer",
 	);
+	const backlinks = sizer.querySelector<HTMLElement>(
+		":scope > .embedded-backlinks",
+	);
+	if (backlinks && content && backlinks.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING) {
+		// Backlinks are before content (unexpected) — keep panel before content.
+		return { parent: sizer, anchor: content, before: true };
+	}
 	return { parent: sizer, anchor: content, before: Boolean(content) };
 }
 
@@ -168,10 +232,21 @@ export function registerNoteContextPanel(plugin: Plugin): void {
 		if (!(file instanceof TFile)) return;
 
 		const header = sizer.querySelector<HTMLElement>(":scope > .mod-header");
+		if (header) {
+			mountPanel(app, { parent: header, anchor: null }, file, false);
+			return;
+		}
+		const backlinks = sizer.querySelector<HTMLElement>(
+			":scope > .embedded-backlinks",
+		);
+		if (backlinks) {
+			mountPanel(app, { parent: sizer, anchor: backlinks, before: true }, file, false);
+			return;
+		}
 		const pusher = sizer.querySelector<HTMLElement>(
 			":scope > .markdown-preview-pusher",
 		);
-		mountPanel(app, { parent: sizer, anchor: header ?? pusher }, file, false);
+		mountPanel(app, { parent: sizer, anchor: pusher }, file, false);
 	});
 
 	// Pick up notes that are already open when the plugin loads.

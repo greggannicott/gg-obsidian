@@ -23,7 +23,7 @@ export const CATEGORY_GROUPS = [
 export type CategoryGroup = (typeof CATEGORY_GROUPS)[number];
 
 export const DEFAULT_CATEGORY_GROUP: CategoryGroup = "Other";
-export const DEFAULT_CATEGORY_DIRECTORY = "References/";
+export const DEFAULT_CATEGORY_DIRECTORY = "";
 
 // The standalone category used by the picker's "Any Note" browse entry.
 export const ANY_NOTE_CATEGORY = "Plain Note";

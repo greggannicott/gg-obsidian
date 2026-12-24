@@ -1079,8 +1079,8 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 
 	// --- Other categories with configured context panels ---
 
-	App: { contextPanel: { base: "Apps.base" } },
-	Award: { contextPanel: { base: "Awards.base" } },
+	App: { contextPanel: { base: "Apps.base" }, creation: { directory: "References/" } },
+	Award: { contextPanel: { base: "Awards.base" }, creation: { directory: "References/" } },
 	"Backlog Item": {
 		display: backlogItemConfig,
 		contextPanel: {
@@ -1090,7 +1090,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 					: null,
 		},
 	},
-	Book: { group: "Other", contextPanel: { base: "Books.base" } },
+	Book: { group: "Other", contextPanel: { base: "Books.base" }, creation: { directory: "References/" } },
 	Channel: {
 		group: "Screen",
 		includeInPicker: false,
@@ -1221,7 +1221,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 				isFileType(app, file, "Video") ? "Videos.base" : "Clippings.base",
 		},
 	},
-	Drink: { group: "Health & Fitness", contextPanel: { base: "Drinks.base" } },
+	Drink: { group: "Health & Fitness", contextPanel: { base: "Drinks.base" }, creation: { directory: "References/" } },
 	Event: {
 		display: eventConfig,
 		contextPanel: {
@@ -1230,6 +1230,7 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 					? "Runs.base"
 					: "Events.base",
 		},
+		creation: { directory: "References/" },
 	},
 	Runs: {
 		group: "Health & Fitness",
@@ -1268,16 +1269,16 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 	"Exercise Routine": { group: "Health & Fitness", contextPanel: { base: "Exercise Routines.base" } },
 	Exercise: { group: "Health & Fitness", contextPanel: { base: "Exercises.base" } },
 	"Food (Category)": { group: "Health & Fitness", contextPanel: { base: "Food.base" } },
-	Genre: { group: "Music", contextPanel: { base: "Genres.base" } },
+	Genre: { group: "Music", contextPanel: { base: "Genres.base" }, creation: { directory: "References/" } },
 	Goal: { group: "Self Improvement", contextPanel: { base: "Goals.base" } },
 	Habit: { group: "Self Improvement", contextPanel: { base: "Habits.base" } },
 	Identity: { group: "Self Improvement", contextPanel: { base: "Identities.base" } },
-	Label: { group: "Music", contextPanel: { base: "Labels.base" } },
-	Law: { contextPanel: { base: "Laws.base" } },
+	Label: { group: "Music", contextPanel: { base: "Labels.base" }, creation: { directory: "References/" } },
+	Law: { contextPanel: { base: "Laws.base" }, creation: { directory: "References/" } },
 	List: { contextPanel: { base: "Lists.base" } },
 	"Monthly Note": { group: "Periodic Notes", contextPanel: { base: "Monthly Notes.base" } },
 	Musing: { contextPanel: { base: "Musings.base" } },
-	Place: { contextPanel: { base: "Places.base" } },
+	Place: { contextPanel: { base: "Places.base" }, creation: { directory: "References/" } },
 	Problem: { contextPanel: { base: "Problems.base" } },
 	"Productivity Tactic": { group: "Self Improvement", contextPanel: { base: "Productivity Tactics.base" } },
 	"Run Type": { group: "Health & Fitness", contextPanel: { base: "Run Types.base" } },
@@ -1459,9 +1460,9 @@ export const CATEGORY_DEFINITIONS: Record<string, CategoryDefinition> = {
 		},
 	},
 	Slogan: { contextPanel: { base: "Slogans.base" } },
-	"Sports Team": { contextPanel: { base: "Sports Teams.base" } },
+	"Sports Team": { contextPanel: { base: "Sports Teams.base" }, creation: { directory: "References/" } },
 	Trait: { group: "Self Improvement", contextPanel: { base: "Traits.base" } },
-	"Web Site": { contextPanel: { base: "Web Sites.base" } },
+	"Web Site": { contextPanel: { base: "Web Sites.base" }, creation: { directory: "References/" } },
 	"Weekly Review": { group: "Periodic Notes", contextPanel: { base: "Weekly Reviews.base" } },
 	Wisdom: {
 		display: wisdomConfig,

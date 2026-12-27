@@ -242,6 +242,20 @@ export function getReleaseCover(app: App, file: TFile): string | null {
 	return typeof cover === "string" && cover.trim() ? cover.trim() : null;
 }
 
+/** Image src for a release's cover, resolving local wikilinks to vault resources. */
+export function getReleaseCoverUrl(app: App, file: TFile): string | null {
+	const cover = getReleaseCover(app, file);
+	if (!cover) return null;
+	if (/^https?:\/\//i.test(cover)) return cover;
+	const wikilink = cover.match(/^\[\[([^\]]+)\]\]$/);
+	if (wikilink) {
+		const name = wikilink[1].split("|")[0].trim();
+		const target = app.metadataCache.getFirstLinkpathDest(name, file.path);
+		if (target) return app.vault.getResourcePath(target);
+	}
+	return null;
+}
+
 // Meta lines for a release picker row: artists (no label), then "Released
 // <year>" and the run length when known. The rating lives on the title line
 // via getReleaseRatingStars.

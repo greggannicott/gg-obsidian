@@ -105,7 +105,7 @@ Vocabulary:
 - **Note Action** — one declared affordance bound to a category (or to all notes). Unit you list per category.
 - **Action kind** — its behavior/render type: `toggle`, `command`, or `choice`.
 - **Surface** — `menu` (file context menu) or `panel` (note context panel). An action declares which surfaces it appears on (default: both).
-- **Placement** — `top-level` (menu item at the top level) or `{ group: "<name>" }` (item inside a named submenu, e.g. "Music").
+- **Placement** — `top-level` (menu item at the top level) or `{ kind: "group", name: "<name>", submenu?: "<child>" }` (item inside a named submenu, e.g. "Music", or a nested submenu, e.g. "Music > Search to Buy").
 - **Section** — optional grouping label within a submenu; a separator is inserted when the section changes.
 
 Kinds (each kind's menu + panel rendering is fixed; change it once and every action of that kind benefits):

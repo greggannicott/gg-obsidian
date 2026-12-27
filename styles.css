@@ -664,6 +664,152 @@ If your plugin does not need CSS, delete this file.
 	padding: var(--size-4-2);
 }
 
+/* Music to Buy base view: compact release rows with cover art and store search buttons. */
+.conductor-music-to-buy .conductor-triage-item {
+	align-items: flex-start;
+	flex-wrap: wrap;
+	gap: var(--size-4-2) var(--size-4-3);
+	padding: var(--size-4-2);
+}
+
+.conductor-triage-artwork {
+	flex: 0 0 auto;
+	/* Height of the 3 store-button rows (3 × 30px + 2 × 4px gap), 1:1 ratio. */
+	width: calc(3 * 30px + 2 * var(--size-4-1));
+	height: calc(3 * 30px + 2 * var(--size-4-1));
+	object-fit: cover;
+	border-radius: var(--radius-s);
+	cursor: pointer;
+	background: var(--background-secondary);
+}
+
+.conductor-music-to-buy-header {
+	display: flex;
+	flex: 1 1 100%;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--size-4-1) var(--size-4-3);
+	min-width: 0;
+	font-size: var(--font-ui-large);
+	color: var(--text-normal);
+}
+
+.conductor-music-to-buy-header-artists,
+.conductor-music-to-buy .conductor-triage-title {
+	font-size: inherit;
+	line-height: 1.3;
+}
+
+.conductor-music-to-buy-header-artists {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Bases renders property links as <span class="internal-link"> inside a
+   value list; flatten that to an inline comma-separated list. */
+.conductor-music-to-buy-header-artists .value-list-container,
+.conductor-music-to-buy-header-artists .value-list-element {
+	display: inline;
+}
+
+.conductor-music-to-buy-header-artists .value-list-gap {
+	display: none;
+}
+
+.conductor-music-to-buy-header-artists
+	.value-list-element:not(:last-child)::after {
+	content: ", ";
+}
+
+.conductor-music-to-buy-header-separator,
+.conductor-music-to-buy-header-year {
+	flex: 0 0 auto;
+}
+
+.conductor-music-to-buy .conductor-triage-title {
+	flex: 0 0 auto;
+	font-weight: var(--font-semibold);
+}
+
+/* Artists and Title remain clickable, but read as plain header text. */
+.conductor-music-to-buy-header .internal-link,
+.conductor-music-to-buy-header .internal-link:hover {
+	color: var(--text-normal);
+	font-size: inherit;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.conductor-music-to-buy-body {
+	display: flex;
+	flex: 1 1 100%;
+	align-items: flex-start;
+	flex-wrap: wrap;
+	gap: var(--size-4-2) var(--size-4-3);
+	min-width: 0;
+}
+
+.conductor-music-to-buy-fields {
+	flex: 1 1 320px;
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--size-4-1);
+}
+
+.conductor-music-to-buy .conductor-triage-field-label {
+	flex: 0 0 48px;
+}
+
+.conductor-music-to-buy-field-value {
+	flex: 1 1 auto;
+	white-space: normal;
+	overflow: visible;
+	text-overflow: clip;
+}
+
+.conductor-music-to-buy-field-value--empty {
+	color: var(--text-faint);
+	font-style: italic;
+}
+
+.conductor-music-to-buy .conductor-triage-actions {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	flex: 0 1 280px;
+	min-width: 260px;
+	gap: var(--size-4-1);
+	margin-left: auto;
+	opacity: 1;
+}
+
+.conductor-music-to-buy .conductor-triage-action--labeled {
+	width: 100%;
+	justify-content: flex-start;
+}
+
+.conductor-triage-action--labeled {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	padding: 3px 8px;
+	border-radius: var(--radius-s);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+	font-size: var(--font-ui-smaller);
+	line-height: 1.2;
+}
+
+.conductor-triage-action--labeled:hover {
+	color: var(--text-normal);
+	background: var(--background-modifier-hover);
+}
+
+.conductor-triage-action-label {
+	white-space: nowrap;
+}
+
 /* Note Context Panel: note-type-specific UI between properties and body. */
 .gg-note-context-panel {
 	display: flex;

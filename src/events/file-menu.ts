@@ -238,45 +238,66 @@ export function createFileMenuHandler(app: App, linearBaseUrl?: string) {
 			(a.surfaces && a.surfaces.length > 0 ? a.surfaces : ["menu", "panel"]).includes("menu"),
 		);
 
-		// Grouped actions -> submenus (e.g. "Music").
-		const grouped = new Map<string, typeof noteActions>();
+		// Grouped actions -> submenus (e.g. "Music" or "Music > Search to Buy").
+		type ActionGroup = {
+			actions: NoteAction[];
+			children: Map<string, ActionGroup>;
+		};
+		const getGroup = (
+			groups: Map<string, ActionGroup>,
+			key: string,
+		): ActionGroup => {
+			let group = groups.get(key);
+			if (!group) {
+				group = { actions: [], children: new Map() };
+				groups.set(key, group);
+			}
+			return group;
+		};
+		const grouped = new Map<string, ActionGroup>();
 		for (const action of noteActions) {
 			const placement = action.placement ?? { kind: "top-level" };
 			if (placement.kind !== "group") continue;
-			if (!grouped.has(placement.name)) grouped.set(placement.name, []);
-			grouped.get(placement.name)!.push(action);
+			const top = getGroup(grouped, placement.name);
+			const target = placement.submenu
+				? getGroup(top.children, placement.submenu)
+				: top;
+			target.actions.push(action);
 		}
-		for (const [groupName, groupActions] of grouped) {
+
+		const renderMenuGroup = (
+			parentMenu: any,
+			groupName: string,
+			group: ActionGroup,
+		): void => {
+			if (group.actions.length === 0 && group.children.size === 0) return;
 			let submenu: any = null;
+			parentMenu.addItem((item: any) => {
+				item.setTitle(groupName);
+				submenu = item.setSubmenu();
+			});
 			let itemCount = 0;
 			let lastSection: string | undefined;
-			const ensureSubmenu = (): any => {
-				if (!submenu) {
-					menu.addItem((item: any) => {
-						item.setTitle(groupName);
-						submenu = item.setSubmenu();
-					});
-				}
-				return submenu;
-			};
-			const addSeparatorIfNeeded = (section?: string): void => {
-				if (!submenu || itemCount === 0) return;
-				if (section !== undefined && section === lastSection) return;
-				if (section === undefined && lastSection === undefined) return;
-				// Insert a separator between distinct sections.
-				if (section !== lastSection) {
-					submenu.addSeparator();
-				}
-			};
-			for (const action of groupActions) {
+			for (const action of group.actions) {
 				const ctx = resolveActionContext(app, file, action);
 				if (!ctx) continue;
-				ensureSubmenu();
-				addSeparatorIfNeeded(action.section);
+				// Insert a separator between distinct sections.
+				if (itemCount > 0 && action.section !== lastSection) {
+					submenu.addSeparator();
+				}
 				renderMenuAction(submenu, action, ctx);
 				itemCount++;
 				lastSection = action.section;
 			}
+			for (const [childName, childGroup] of group.children) {
+				if (itemCount > 0) submenu.addSeparator();
+				renderMenuGroup(submenu, childName, childGroup);
+				itemCount++;
+				lastSection = undefined;
+			}
+		};
+		for (const [groupName, group] of grouped) {
+			renderMenuGroup(menu, groupName, group);
 		}
 
 		// Top-level actions (e.g. Rate).

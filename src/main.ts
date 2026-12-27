@@ -124,6 +124,10 @@ import {
 	JOURNAL_TRIAGE_VIEW_TYPE,
 	JournalTriageView,
 } from "./base-views/journal-triage";
+import {
+	MUSIC_TO_BUY_VIEW_TYPE,
+	MusicToBuyView,
+} from "./base-views/music-to-buy";
 import { createFileMenuHandler } from "./events/file-menu";
 import { createFilesMenuHandler } from "./events/files-menu";
 import { registerClosedLinkStrikethrough } from "./events/strikethrough-closed-links";
@@ -880,6 +884,21 @@ export default class ConductorObsidian extends Plugin {
 			if (!registeredJournal) {
 				console.warn(
 					"Conductor: Bases is not enabled; 'Journal Triage' view was not registered.",
+				);
+			}
+
+			const registeredMusicToBuy = this.registerBasesView(
+				MUSIC_TO_BUY_VIEW_TYPE,
+				{
+					name: "Music to Buy",
+					icon: "shopping-bag",
+					factory: (controller, containerEl) =>
+						new MusicToBuyView(controller, containerEl),
+				},
+			);
+			if (!registeredMusicToBuy) {
+				console.warn(
+					"Conductor: Bases is not enabled; 'Music to Buy' view was not registered.",
 				);
 			}
 		}

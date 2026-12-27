@@ -16,7 +16,8 @@ import type { NoteAction } from "../note-actions/types";
 import { resolveActionContext } from "../note-actions/registry";
 
 export interface TriageAction {
-	icon: IconName;
+	icon?: IconName;
+	label?: string;
 	tooltip: string | ((file: TFile) => string);
 	menuTitle?: string | ((file: TFile) => string);
 	cls?: string;
@@ -32,6 +33,7 @@ export type TriageActionDef = TriageAction | NoteAction;
 
 interface NormalizedTriageAction {
 	icon?: string;
+	label?: string;
 	tooltip: string;
 	cls?: string;
 	warning?: boolean;
@@ -44,6 +46,7 @@ function normalizeAction(
 	app: any,
 	file: TFile,
 	action: TriageActionDef,
+	showLabels = false,
 ): NormalizedTriageAction | null {
 	// NoteAction (has kind)
 	if ((action as NoteAction).kind) {
@@ -52,11 +55,13 @@ function normalizeAction(
 		if (!ctx) return null;
 		if (na.kind === "link" || na.kind === "choice") return null;
 		const tooltip = na.label;
+		const label = showLabels ? na.label : undefined;
 		const warning = na.warning ?? false;
 		if (na.kind === "toggle") {
 			const isOn = na.get(ctx);
 			return {
 				icon: na.icon,
+				label,
 				tooltip,
 				warning,
 				disabled: false,
@@ -68,6 +73,7 @@ function normalizeAction(
 		const disabled = na.enabled ? !na.enabled(ctx) : false;
 		return {
 			icon: na.icon,
+			label,
 			tooltip,
 			warning,
 			disabled,
@@ -80,6 +86,7 @@ function normalizeAction(
 	const tooltip = typeof ta.tooltip === "function" ? ta.tooltip(file) : ta.tooltip;
 	return {
 		icon: ta.icon,
+		label: ta.label,
 		tooltip,
 		cls: ta.cls,
 		warning: ta.warning ?? false,
@@ -103,6 +110,19 @@ export abstract class TriageView extends BasesView {
 	}
 
 	protected abstract getActions(): TriageActionDef[];
+
+	/** Optional leading artwork rendered before the row's title link. */
+	protected renderArtwork(_parentEl: HTMLElement, _file: TFile): void {}
+
+	/** When true, action buttons show their label alongside their icon. */
+	protected showActionLabels(): boolean {
+		return false;
+	}
+
+	/** Property IDs already represented elsewhere in the row (e.g. the title link). */
+	protected getExcludedPropertyIds(): BasesPropertyId[] {
+		return ["file.name"];
+	}
 
 	private render(): void {
 		this.containerEl.empty();
@@ -148,6 +168,11 @@ export abstract class TriageView extends BasesView {
 		this.createTitleLink(parentEl, file, this.getTitle(file));
 	}
 
+	/** Render the title plus any subclass-specific content attached to it. */
+	protected renderTitleBlock(parentEl: HTMLElement, entry: BasesEntry): void {
+		this.renderTitle(parentEl, entry.file);
+	}
+
 	/**
 	 * Create the note title link used by triage rows. Both click behaviour and
 	 * the file context menu live here so every triage view gets them.
@@ -182,26 +207,36 @@ export abstract class TriageView extends BasesView {
 		parentEl: HTMLElement,
 		entry: BasesEntry,
 	): void {
-		const file = entry.file;
-
 		const itemEl = parentEl.createDiv({
 			cls: "conductor-triage-item",
 		});
+		this.renderEntryContent(itemEl, entry);
+	}
 
-		this.renderTitle(itemEl, file);
-
+	/** Compose the contents of a single row; subclasses can take over the layout. */
+	protected renderEntryContent(
+		itemEl: HTMLElement,
+		entry: BasesEntry,
+	): void {
+		this.renderArtwork(itemEl, entry.file);
+		this.renderTitleBlock(itemEl, entry);
 		this.renderProperties(itemEl, entry);
+		this.renderActions(itemEl, entry.file);
+	}
 
-		const actionsEl = itemEl.createDiv({
+	protected renderActions(parentEl: HTMLElement, file: TFile): void {
+		const actionsEl = parentEl.createDiv({
 			cls: "conductor-triage-actions",
 		});
+		const showLabels = this.showActionLabels();
 		const actions = this.getActions();
 		for (const action of actions) {
-			const normalized = normalizeAction(this.app, file, action);
+			const normalized = normalizeAction(this.app, file, action, showLabels);
 			if (!normalized) continue;
 			const classes = [
-				"clickable-icon",
+				normalized.label ? undefined : "clickable-icon",
 				"conductor-triage-action",
+				normalized.label ? "conductor-triage-action--labeled" : undefined,
 				normalized.cls,
 				normalized.warning ? "conductor-triage-action--delete" : undefined,
 			].filter(Boolean);
@@ -209,6 +244,12 @@ export abstract class TriageView extends BasesView {
 				cls: classes.join(" "),
 			});
 			if (normalized.icon) setIcon(buttonEl, normalized.icon as IconName);
+			if (normalized.label) {
+				buttonEl.createSpan({
+					cls: "conductor-triage-action-label",
+					text: normalized.label,
+				});
+			}
 			setTooltip(buttonEl, normalized.tooltip);
 			buttonEl.setAttribute("aria-label", normalized.tooltip);
 			buttonEl.disabled = normalized.disabled;
@@ -230,7 +271,7 @@ export abstract class TriageView extends BasesView {
 	 * hard-coded set of values. The note name is always shown as the title, so
 	 * it is skipped here to avoid repeating it.
 	 */
-	private renderProperties(
+	protected renderProperties(
 		parentEl: HTMLElement,
 		entry: BasesEntry,
 	): void {
@@ -238,8 +279,9 @@ export abstract class TriageView extends BasesView {
 			cls: "conductor-triage-fields",
 		});
 
+		const excluded = new Set(this.getExcludedPropertyIds());
 		for (const propertyId of this.getVisiblePropertyIds()) {
-			if (propertyId === "file.name") continue;
+			if (excluded.has(propertyId)) continue;
 
 			const value = this.getPropertyValue(entry, propertyId);
 			if (!value) continue;
@@ -276,7 +318,7 @@ export abstract class TriageView extends BasesView {
 		return Array.isArray(ordered) ? ordered : this.data.properties;
 	}
 
-	private getPropertyValue(
+	protected getPropertyValue(
 		entry: BasesEntry,
 		propertyId: BasesPropertyId,
 	): Value | null {
@@ -288,7 +330,9 @@ export abstract class TriageView extends BasesView {
 			return null;
 		}
 
-		if (!value || value.toString().trim().length === 0) {
+		// Empty frontmatter values arrive as a NullValue whose toString() is
+		// "null", so check isTruthy() before treating a value as present.
+		if (!value || !value.isTruthy() || value.toString().trim().length === 0) {
 			return null;
 		}
 

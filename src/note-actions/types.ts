@@ -12,7 +12,7 @@ export interface NoteActionContext {
 
 export type NoteActionPlacement =
 	| { kind: "top-level" }
-	| { kind: "group"; name: string };
+	| { kind: "group"; name: string; submenu?: string };
 
 export interface NoteActionBase {
 	id: string;

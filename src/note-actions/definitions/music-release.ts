@@ -7,6 +7,11 @@ import {
 	getReleaseListenCount,
 	getReleaseSummary,
 } from "../../music-release";
+import {
+	isMusicToBuy,
+	MUSIC_TO_BUY_STORES,
+	openStoreSearch,
+} from "../../music-to-buy";
 import { isGrowing, toggleGrowing } from "../../commands/growing";
 import { isForFocusing, toggleForFocusing } from "../../commands/for-focusing";
 import { showAddToBacklog } from "../../commands/add-to-backlog";
@@ -22,6 +27,21 @@ import {
 } from "../../backlog";
 import { getReleaseFile } from "../../music-release";
 import type { CommandNoteAction, LinkNoteAction, ToggleNoteAction } from "../types";
+
+export const musicToBuyActions: CommandNoteAction[] = MUSIC_TO_BUY_STORES.map(
+	(store) => ({
+		id: `search-${store.id}`,
+		label: store.label,
+		kind: "command",
+		icon: "external-link",
+		panelPlacement: "meta",
+		placement: { kind: "group", name: "Music", submenu: "Search to Buy" },
+		resolveTarget: (app, file) => (isMusicToBuy(app, file) ? file : null),
+		run: (ctx) => {
+			openStoreSearch(ctx.app, ctx.target, store);
+		},
+	}),
+);
 
 const musicReleaseActions: (CommandNoteAction | ToggleNoteAction | LinkNoteAction)[] = [
 	{
@@ -201,6 +221,7 @@ const musicReleaseActions: (CommandNoteAction | ToggleNoteAction | LinkNoteActio
 			addTag(ctx.app, ctx.target, "reason-done");
 		},
 	},
+	...musicToBuyActions,
 ];
 
 export { musicReleaseActions };
